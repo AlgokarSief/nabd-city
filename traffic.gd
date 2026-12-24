@@ -25,6 +25,7 @@ func setup(c: City, count: int) -> void:
 	for i in count:
 		var car := TrafficCar.new()
 		add_child(car)
+		cars.append(car)
 		if i < seeded.size():
 			car.spawn_seeded(self, _rng, seeded[i])
 		else:
