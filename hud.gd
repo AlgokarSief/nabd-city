@@ -13,6 +13,8 @@ var _flash: Label
 var _hint: Label
 var _timer_bar: ColorRect
 var _minimap: Minimap
+var _district: Label
+var _zones: Array = []
 var _flash_tween: Tween
 
 const INK := Color(0.96, 0.95, 0.92)
@@ -111,6 +113,18 @@ func _ready() -> void:
 	_minimap.offset_bottom = -40
 	add_child(_minimap)
 
+	_district = _label(18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_district.anchor_left = 0.0
+	_district.anchor_right = 0.0
+	_district.anchor_top = 1.0
+	_district.anchor_bottom = 1.0
+	_district.offset_left = 34
+	_district.offset_right = 230
+	_district.offset_top = -262
+	_district.offset_bottom = -238
+	_district.text = ""
+	add_child(_district)
+
 	_hint = _label(19, DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	_hint.anchor_top = 1.0
 	_hint.anchor_bottom = 1.0
@@ -124,8 +138,21 @@ func _ready() -> void:
 	tw.tween_interval(9.0)
 	tw.tween_property(_hint, "modulate:a", 0.0, 2.0)
 
-func attach(c: Car, p: Player) -> void:
-	_minimap.setup(c, p, null)
+func attach(c: Car, p: Player, zones: Array = []) -> void:
+	_zones = zones
+	_minimap.setup(c, p, null, zones)
+
+func update_district(pos: Vector3) -> void:
+	if _zones.is_empty():
+		return
+	var best := ""
+	var best_d := 1e9
+	for z in _zones:
+		var d: float = pos.distance_to(z["pos"])
+		if d < float(z["r"]) and d < best_d:
+			best_d = d
+			best = z["name"]
+	_district.text = best
 
 func attach_mission(m: Mission) -> void:
 	_minimap.mission = m
