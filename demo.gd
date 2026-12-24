@@ -218,9 +218,18 @@ func _beat_car_steal(_delta: float) -> void:
 			_beat_car.rotation.y = PI
 			cam.yaw = 0.0
 			cam.pitch = -0.2
+			# clear nearby traffic so the chase camera has open road behind the car
+			for c in tr.cars:
+				if c != _beat_car and c.global_position.distance_to(player.global_position) < 26.0:
+					c.parked = true
+					c.global_position += Vector3(0, 0, 80)
 		return
 	if t > 1.3 and t < 1.45:
 		main._steal_traffic(_beat_car)
+		# pull onto the open road facing down the street so the chase cam has room
+		_beat_car.global_position += Vector3(6.5, 0, 0)
+		_beat_car.rotation.y = 0.0
+		_beat_car.linear_velocity = Vector3.ZERO
 	if t > 2.2:
 		Input.action_press("move_forward")
 	if t > 3.2 and t < 4.6:
