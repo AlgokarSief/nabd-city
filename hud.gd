@@ -120,8 +120,8 @@ func _ready() -> void:
 	_district.anchor_bottom = 1.0
 	_district.offset_left = 34
 	_district.offset_right = 230
-	_district.offset_top = -262
-	_district.offset_bottom = -238
+	_district.offset_top = -276
+	_district.offset_bottom = -252
 	_district.text = ""
 	add_child(_district)
 
