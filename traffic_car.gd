@@ -10,6 +10,7 @@ var line := 0.0        # the road line it drives on
 var dir := 1.0
 var coord := 0.0
 var speed := 11.0
+var body_color := Color(0.72, 0.16, 0.15)
 var _to_next := 20.0
 var _lane := 3.0
 var _wheels: Array[Node3D] = []
@@ -56,7 +57,8 @@ func _build(rng: RandomNumberGenerator) -> void:
 		Color(0.16, 0.17, 0.19), Color(0.62, 0.60, 0.56), Color(0.20, 0.36, 0.28),
 		Color(0.75, 0.55, 0.12),
 	]
-	var paint := _mat(palette[rng.randi() % palette.size()], 0.28, 0.55)
+	body_color = palette[rng.randi() % palette.size()]
+	var paint := _mat(body_color, 0.28, 0.55)
 	var glass := _mat(Color(0.07, 0.10, 0.13), 0.1, 0.5)
 	var trim := _mat(Color(0.10, 0.10, 0.11), 0.6, 0.3)
 
