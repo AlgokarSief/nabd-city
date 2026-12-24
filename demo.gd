@@ -24,9 +24,23 @@ func setup(p: Player, c: Car, cam_ref: CameraRig, m: Mission, main_ref: Node) ->
 	main = main_ref
 	DirAccess.make_dir_recursive_absolute(_shot_dir)
 
+var beat := ""
+var _beat_fired := 0
+var _beat_car: TrafficCar = null
+
 func _process(delta: float) -> void:
 	t += delta
 	_take_shot()
+	if beat == "":
+		for a in OS.get_cmdline_args() + OS.get_cmdline_user_args():
+			if a.begins_with("--beat="):
+				beat = a.split("=")[1]
+	if beat == "weapon":
+		_beat_weapon(delta)
+		return
+	if beat == "car":
+		_beat_car_steal(delta)
+		return
 	match _stage:
 		0:
 			cam.yaw = lerpf(cam.yaw, 0.18, delta * 1.6)
@@ -181,3 +195,35 @@ func _take_shot() -> void:
 		if img:
 			img.save_png("%s/shot_%d.png" % [_shot_dir, _shot_i])
 			print("shot %d at t=%.1f" % [_shot_i, t])
+
+
+func _beat_weapon(_delta: float) -> void:
+	cam.yaw = 0.55
+	cam.pitch = -0.22
+	player.active = false
+	var shots := [1.0, 2.3, 3.6]
+	while _beat_fired < shots.size() and t > float(shots[_beat_fired]):
+		_beat_fired += 1
+		var w = main.get("weapon")
+		if w != null and cam != null:
+			w.demo_shot(cam, 7.5)
+
+func _beat_car_steal(_delta: float) -> void:
+	if _beat_car == null:
+		var tr = main.get("traffic")
+		if tr != null and tr.cars.size() > 0:
+			_beat_car = tr.cars[0]
+			_beat_car.parked = true
+			_beat_car.global_position = player.global_position + Vector3(0, 0, -3.4)
+			_beat_car.rotation.y = PI
+			cam.yaw = 0.0
+			cam.pitch = -0.2
+		return
+	if t > 1.3 and t < 1.45:
+		main._steal_traffic(_beat_car)
+	if t > 2.2:
+		Input.action_press("move_forward")
+	if t > 3.2 and t < 4.6:
+		Input.action_press("move_left")
+	else:
+		Input.action_release("move_left")
