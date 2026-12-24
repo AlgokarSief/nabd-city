@@ -1,0 +1,475 @@
+class_name City
+extends Node3D
+## Procedural city block: roads, sidewalks, buildings, lamps, props.
+## Everything is generated from primitives, so the project carries no art assets.
+
+const CELL := 48.0
+const ROAD := 14.0
+const BLOCK := CELL - ROAD
+const GRID := 4
+const CURB_H := 0.16
+const HALF := GRID * CELL * 0.5
+
+var start_transform: Transform3D
+var car_transform: Transform3D
+var road_points: Array[Vector3] = []
+
+var rng := RandomNumberGenerator.new()
+var _shader: Shader
+var _asphalt: StandardMaterial3D
+var _concrete: StandardMaterial3D
+var _white: StandardMaterial3D
+var _dark_metal: StandardMaterial3D
+var _lamp_mat: StandardMaterial3D
+var _foliage: StandardMaterial3D
+var _bark: StandardMaterial3D
+var _glass_dark: StandardMaterial3D
+
+const CAR_COLORS := [
+	Color(0.72, 0.16, 0.15), Color(0.13, 0.22, 0.42), Color(0.85, 0.85, 0.87),
+	Color(0.16, 0.17, 0.19), Color(0.62, 0.60, 0.56), Color(0.20, 0.36, 0.28),
+]
+
+func build(seed_value: int) -> void:
+	rng.seed = seed_value
+	_shader = load("res://building.gdshader")
+	_make_materials()
+	_make_ground()
+	_make_road_markings()
+	_make_blocks()
+	_make_street_furniture()
+	_make_parked_cars()
+	_make_skyline()
+	_make_spawns()
+
+# ---------------------------------------------------------------- materials
+
+func _make_materials() -> void:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.035
+	noise.fractal_octaves = 4
+	var tex := NoiseTexture2D.new()
+	tex.noise = noise
+	tex.width = 256
+	tex.height = 256
+	tex.seamless = true
+	tex.generate_mipmaps = true
+
+	_asphalt = StandardMaterial3D.new()
+	_asphalt.albedo_color = Color(0.17, 0.172, 0.18)
+	_asphalt.albedo_texture = tex
+	_asphalt.uv1_scale = Vector3(90, 90, 1)
+	_asphalt.roughness = 0.96
+	_asphalt.metallic = 0.0
+
+	_concrete = StandardMaterial3D.new()
+	_concrete.albedo_color = Color(0.58, 0.57, 0.53)
+	_concrete.albedo_texture = tex
+	_concrete.uv1_scale = Vector3(26, 26, 1)
+	_concrete.roughness = 0.9
+
+	_white = StandardMaterial3D.new()
+	_white.albedo_color = Color(0.86, 0.85, 0.80)
+	_white.roughness = 0.7
+
+	_dark_metal = StandardMaterial3D.new()
+	_dark_metal.albedo_color = Color(0.16, 0.17, 0.18)
+	_dark_metal.metallic = 0.7
+	_dark_metal.roughness = 0.45
+
+	_lamp_mat = StandardMaterial3D.new()
+	_lamp_mat.albedo_color = Color(1.0, 0.88, 0.66)
+	_lamp_mat.emission_enabled = true
+	_lamp_mat.emission = Color(1.0, 0.82, 0.55)
+	_lamp_mat.emission_energy_multiplier = 2.4
+
+	_foliage = StandardMaterial3D.new()
+	_foliage.albedo_color = Color(0.20, 0.34, 0.17)
+	_foliage.roughness = 0.95
+
+	_bark = StandardMaterial3D.new()
+	_bark.albedo_color = Color(0.28, 0.21, 0.15)
+	_bark.roughness = 0.95
+
+	_glass_dark = StandardMaterial3D.new()
+	_glass_dark.albedo_color = Color(0.07, 0.10, 0.13)
+	_glass_dark.metallic = 0.6
+	_glass_dark.roughness = 0.15
+
+# ---------------------------------------------------------------- ground
+
+func _make_ground() -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(900, 900)
+	var mi := MeshInstance3D.new()
+	mi.name = "Asphalt"
+	mi.mesh = plane
+	mi.material_override = _asphalt
+	add_child(mi)
+
+	var body := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(900, 2, 900)
+	col.shape = shape
+	body.add_child(col)
+	body.position = Vector3(0, -1.0, 0)
+	add_child(body)
+
+func _make_road_markings() -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var box := BoxMesh.new()
+	box.size = Vector3(0.16, 0.02, 3.0)
+	mm.mesh = box
+	var dashes: Array[Transform3D] = []
+	var step := 7.0
+	var count_per_line := int((GRID * CELL) / step)
+	for i in GRID + 1:
+		var x := -HALF + i * CELL
+		for k in count_per_line:
+			var z := -HALF + step * (k + 0.5)
+			dashes.append(Transform3D(Basis(), Vector3(x, 0.015, z)))
+	for j in GRID + 1:
+		var z := -HALF + j * CELL
+		for k in count_per_line:
+			var x := -HALF + step * (k + 0.5)
+			dashes.append(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(x, 0.015, z)))
+	mm.instance_count = dashes.size()
+	for idx in dashes.size():
+		mm.set_instance_transform(idx, dashes[idx])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "RoadMarkings"
+	mmi.multimesh = mm
+	mmi.material_override = _white
+	add_child(mmi)
+
+func _make_blocks() -> void:
+	for i in GRID:
+		for j in GRID:
+			var center := Vector3(-HALF + i * CELL + CELL * 0.5, 0, -HALF + j * CELL + CELL * 0.5)
+			_add_sidewalk(center)
+			_fill_block(center)
+
+func _add_sidewalk(center: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(BLOCK, CURB_H, BLOCK)
+	mi.mesh = box
+	mi.material_override = _concrete
+	mi.position = center + Vector3(0, CURB_H * 0.5, 0)
+	add_child(mi)
+
+	var body := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(BLOCK, CURB_H, BLOCK)
+	col.shape = shape
+	body.add_child(col)
+	body.position = mi.position
+	add_child(body)
+
+func _fill_block(center: Vector3) -> void:
+	var lot := BLOCK * 0.5
+	for lx in 2:
+		for lz in 2:
+			var c := center + Vector3((lx - 0.5) * lot * 0.92, 0, (lz - 0.5) * lot * 0.92)
+			var roll := rng.randf()
+			if roll < 0.12:
+				_add_park_patch(c)
+				continue
+			var w := rng.randf_range(lot * 0.45, lot * 0.66)
+			var d := rng.randf_range(lot * 0.45, lot * 0.66)
+			var h := rng.randf_range(9.0, 30.0)
+			if roll > 0.94:
+				h = rng.randf_range(34.0, 52.0)
+			_add_building(c, w, d, h)
+
+func _add_building(c: Vector3, w: float, d: float, h: float) -> void:
+	var box := BoxMesh.new()
+	box.size = Vector3(w, h, d)
+	var mi := MeshInstance3D.new()
+	mi.mesh = box
+	mi.position = Vector3(c.x, CURB_H + h * 0.5, c.z)
+	mi.material_override = _building_material(h)
+	add_child(mi)
+
+	var body := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(w, h, d)
+	col.shape = shape
+	body.add_child(col)
+	body.position = mi.position
+	add_child(body)
+
+	# parapet
+	var par := MeshInstance3D.new()
+	var pbox := BoxMesh.new()
+	pbox.size = Vector3(w + 0.5, 0.55, d + 0.5)
+	par.mesh = pbox
+	par.material_override = _concrete
+	par.position = Vector3(c.x, CURB_H + h + 0.27, c.z)
+	add_child(par)
+
+	# rooftop clutter: water tank + AC box (very Cairo)
+	if rng.randf() < 0.75:
+		var tank := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.75
+		cyl.bottom_radius = 0.75
+		cyl.height = 1.5
+		tank.mesh = cyl
+		tank.material_override = _white
+		tank.position = Vector3(c.x + rng.randf_range(-w * 0.25, w * 0.25), CURB_H + h + 1.3, c.z + rng.randf_range(-d * 0.25, d * 0.25))
+		add_child(tank)
+	if rng.randf() < 0.6:
+		var ac := MeshInstance3D.new()
+		var abox := BoxMesh.new()
+		abox.size = Vector3(1.4, 0.8, 1.0)
+		ac.mesh = abox
+		ac.material_override = _dark_metal
+		ac.position = Vector3(c.x - rng.randf_range(0.0, w * 0.3), CURB_H + h + 0.68, c.z + rng.randf_range(0.0, d * 0.3))
+		add_child(ac)
+
+func _building_material(h: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = _shader
+	var palette := [
+		Color(0.66, 0.60, 0.52), Color(0.58, 0.55, 0.50), Color(0.72, 0.66, 0.56),
+		Color(0.50, 0.47, 0.44), Color(0.63, 0.52, 0.42), Color(0.46, 0.50, 0.52),
+	]
+	m.set_shader_parameter("wall_color", palette[rng.randi() % palette.size()])
+	m.set_shader_parameter("glass_color", Color(0.10, 0.14, 0.19))
+	m.set_shader_parameter("floor_height", rng.randf_range(3.0, 3.5))
+	m.set_shader_parameter("bay_width", rng.randf_range(2.3, 3.2))
+	m.set_shader_parameter("window_w", rng.randf_range(0.52, 0.74))
+	m.set_shader_parameter("window_h", rng.randf_range(0.42, 0.58))
+	m.set_shader_parameter("lit_ratio", 0.0 if h < 40.0 else 0.05)
+	m.set_shader_parameter("base_offset", rng.randf() * 10.0)
+	m.set_shader_parameter("grime", rng.randf_range(0.1, 0.3))
+	return m
+
+func _add_park_patch(c: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(BLOCK * 0.45, 0.1, BLOCK * 0.45)
+	mi.mesh = box
+	mi.material_override = _foliage
+	mi.position = Vector3(c.x, CURB_H + 0.05, c.z)
+	add_child(mi)
+	for k in 3:
+		_add_tree(Vector3(c.x + rng.randf_range(-5, 5), CURB_H, c.z + rng.randf_range(-5, 5)))
+
+# ---------------------------------------------------------------- props
+
+func _make_street_furniture() -> void:
+	# lamps along the two main avenues get real lights; the rest are emissive heads only
+	for i in GRID + 1:
+		var x := -HALF + i * CELL
+		for j in GRID:
+			var z := -HALF + j * CELL + CELL * 0.5
+			_add_lamp(Vector3(x + ROAD * 0.5 + 0.9, 0, z), i <= 2)
+	for j in GRID + 1:
+		var z := -HALF + j * CELL
+		for i in GRID:
+			var x := -HALF + i * CELL + CELL * 0.5
+			_add_lamp(Vector3(x, 0, z + ROAD * 0.5 + 0.9), false)
+
+	# trees and benches on the sidewalks
+	for i in GRID:
+		for j in GRID:
+			var base := Vector3(-HALF + i * CELL + CELL * 0.5, 0, -HALF + j * CELL + CELL * 0.5)
+			for k in 3:
+				var p := base + Vector3(rng.randf_range(-1, 1) * (BLOCK * 0.5 - 1.0), CURB_H, rng.randf_range(-1, 1) * (BLOCK * 0.5 - 1.0))
+				_add_tree(p)
+			if rng.randf() < 0.5:
+				_add_bench(base + Vector3(rng.randf_range(-10, 10), CURB_H, BLOCK * 0.5 - 1.5))
+
+func _add_lamp(p: Vector3, with_light: bool) -> void:
+	var pole := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.09
+	cyl.bottom_radius = 0.12
+	cyl.height = 6.4
+	pole.mesh = cyl
+	pole.material_override = _dark_metal
+	pole.position = p + Vector3(0, 3.2, 0)
+	add_child(pole)
+
+	var head := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.7, 0.22, 1.5)
+	head.mesh = box
+	head.material_override = _lamp_mat
+	head.position = p + Vector3(0, 6.4, 0)
+	add_child(head)
+
+	if with_light:
+		var light := OmniLight3D.new()
+		light.position = p + Vector3(0, 6.1, 0)
+		light.light_color = Color(1.0, 0.84, 0.6)
+		light.light_energy = 1.6
+		light.omni_range = 16.0
+		light.shadow_enabled = false
+		add_child(light)
+
+func _add_tree(p: Vector3) -> void:
+	var trunk := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.13
+	cyl.bottom_radius = 0.19
+	cyl.height = 2.4
+	trunk.mesh = cyl
+	trunk.material_override = _bark
+	trunk.position = p + Vector3(0, 1.2, 0)
+	add_child(trunk)
+
+	for k in 3:
+		var leaf := MeshInstance3D.new()
+		var sph := SphereMesh.new()
+		sph.radius = rng.randf_range(1.1, 1.7)
+		sph.height = sph.radius * 1.7
+		leaf.mesh = sph
+		leaf.material_override = _foliage
+		leaf.position = p + Vector3(rng.randf_range(-0.7, 0.7), 2.6 + k * 0.55, rng.randf_range(-0.7, 0.7))
+		add_child(leaf)
+
+func _add_bench(p: Vector3) -> void:
+	var seat := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(1.9, 0.12, 0.55)
+	seat.mesh = box
+	seat.material_override = _bark
+	seat.position = p + Vector3(0, 0.48, 0)
+	add_child(seat)
+	for s in 2:
+		var leg := MeshInstance3D.new()
+		var lbox := BoxMesh.new()
+		lbox.size = Vector3(0.12, 0.45, 0.5)
+		leg.mesh = lbox
+		leg.material_override = _dark_metal
+		leg.position = p + Vector3(-0.7 + s * 1.4, 0.23, 0)
+		add_child(leg)
+
+func _make_parked_cars() -> void:
+	for j in GRID:
+		var z := -HALF + j * CELL + CELL * 0.5
+		for side in [-1.0, 1.0]:
+			if rng.randf() < 0.6:
+				_add_parked_car(Vector3(ROAD * 0.5 * side + side * -1.3 * -1.0 + side * 0.0, 0, z + rng.randf_range(-3, 3)))
+	# a few along the cross street at z = 0
+	for i in GRID:
+		var x := -HALF + i * CELL + CELL * 0.5
+		if rng.randf() < 0.4:
+			_add_parked_car(Vector3(x + rng.randf_range(-3, 3), 0, -ROAD * 0.5 + 1.4), true)
+
+func _add_parked_car(p: Vector3, cross := false) -> void:
+	var root := Node3D.new()
+	root.position = p
+	root.rotation.y = PI * 0.5 if cross else 0.0
+	add_child(root)
+
+	var color: Color = CAR_COLORS[rng.randi() % CAR_COLORS.size()]
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = color
+	paint.metallic = 0.55
+	paint.roughness = 0.3
+
+	var body := MeshInstance3D.new()
+	var bbox := BoxMesh.new()
+	bbox.size = Vector3(1.85, 0.62, 4.2)
+	body.mesh = bbox
+	body.material_override = paint
+	body.position = Vector3(0, 0.62, 0)
+	root.add_child(body)
+
+	var cabin := MeshInstance3D.new()
+	var cbox := BoxMesh.new()
+	cbox.size = Vector3(1.62, 0.55, 2.0)
+	cabin.mesh = cbox
+	cabin.material_override = _glass_dark
+	cabin.position = Vector3(0, 1.15, -0.15)
+	root.add_child(cabin)
+
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			var wheel := MeshInstance3D.new()
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.33
+			cyl.bottom_radius = 0.33
+			cyl.height = 0.24
+			wheel.mesh = cyl
+			var rubber := StandardMaterial3D.new()
+			rubber.albedo_color = Color(0.08, 0.08, 0.09)
+			rubber.roughness = 0.9
+			wheel.material_override = rubber
+			wheel.rotation.z = PI * 0.5
+			wheel.position = Vector3(0.86 * sx, 0.33, 1.35 * sz)
+			root.add_child(wheel)
+
+	var body_col := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.9, 1.35, 4.3)
+	col.shape = shape
+	body_col.add_child(col)
+	body_col.position = Vector3(0, 0.75, 0)
+	root.add_child(body_col)
+
+func _make_skyline() -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.30, 0.30, 0.33)
+	mat.roughness = 0.95
+	for k in 26:
+		var ang := TAU * float(k) / 26.0 + rng.randf_range(-0.06, 0.06)
+		var dist := rng.randf_range(210.0, 330.0)
+		var w := rng.randf_range(14.0, 34.0)
+		var h := rng.randf_range(24.0, 78.0)
+		var mi := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(w, h, w)
+		mi.mesh = box
+		mi.material_override = mat
+		mi.position = Vector3(cos(ang) * dist, h * 0.5, sin(ang) * dist)
+		add_child(mi)
+
+# ---------------------------------------------------------------- spawns
+
+func _make_spawns() -> void:
+	# player starts on the west sidewalk, the car is parked in the avenue facing down the street (-Z)
+	start_transform = Transform3D(Basis(), Vector3(-(ROAD * 0.5 + 1.1), CURB_H + 0.05, 21.0))
+	car_transform = Transform3D(Basis(Vector3.UP, PI), Vector3(-3.0, 0.45, 14.0))
+
+	road_points.clear()
+	for k in 4:
+		road_points.append(Vector3(-3.0, 0, -20.0 - k * 24.0))
+	for k in 4:
+		road_points.append(Vector3(-3.0, 0, 22.0 + k * 24.0))
+	for i in GRID + 1:
+		var x := -HALF + i * CELL
+		road_points.append(Vector3(x, 0, -CELL * 0.5))
+		road_points.append(Vector3(x, 0, CELL * 0.5))
+	for j in GRID + 1:
+		var z := -HALF + j * CELL
+		road_points.append(Vector3(-CELL * 0.5, 0, z))
+		road_points.append(Vector3(CELL * 0.5, 0, z))
+
+func ground_height_at(p: Vector3) -> float:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 30.0, p + Vector3.DOWN * 6.0)
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return 0.0
+	return hit.position.y
+
+func random_road_point(from: Vector3, min_dist: float, max_dist: float) -> Vector3:
+	var best := road_points[0]
+	for attempt in 40:
+		var p: Vector3 = road_points[rng.randi() % road_points.size()]
+		var d := p.distance_to(from)
+		if d >= min_dist and d <= max_dist:
+			return p
+		best = p
+	return best

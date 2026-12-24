@@ -1,0 +1,131 @@
+class_name Demo
+extends Node
+## Scripted playthrough used to record the showcase video. Not used in normal play.
+
+var player: Player
+var car: Car
+var cam: CameraRig
+var mission: Mission
+var main: Node
+
+var t := 0.0
+var _stage := 0
+var _shot_times := [1.2, 4.0, 8.0, 11.2, 14.6]
+var _shot_i := 0
+var _shot_dir := "/workspace/shots"
+var _interact_t := -1.0
+
+func setup(p: Player, c: Car, cam_ref: CameraRig, m: Mission, main_ref: Node) -> void:
+	player = p
+	car = c
+	cam = cam_ref
+	mission = m
+	main = main_ref
+	DirAccess.make_dir_recursive_absolute(_shot_dir)
+
+func _process(delta: float) -> void:
+	t += delta
+	_take_shot()
+	match _stage:
+		0:
+			cam.yaw = lerpf(cam.yaw, 0.18, delta * 1.6)
+			if t > 0.7:
+				_stage = 1
+		1:
+			if player.in_car:
+				_release_move()
+				_stage = 3
+			else:
+				_walk_to_car(delta)
+		3:
+			_drive(delta)
+		4:
+			_stop(delta)
+		5:
+			_walk_away(delta)
+
+func _release_move() -> void:
+	for a in ["move_forward", "move_back", "move_left", "move_right", "sprint", "handbrake"]:
+		Input.action_release(a)
+
+func _walk_to_car(delta: float) -> void:
+	var to := car.global_position - player.global_position
+	to.y = 0.0
+	var dist := to.length()
+	var dir := to.normalized()
+	cam.yaw = lerp_angle(cam.yaw, atan2(-dir.x, -dir.z), clampf(delta * 3.0, 0.0, 1.0))
+	Input.action_press("move_forward")
+	if dist > 4.0:
+		Input.action_press("sprint")
+	else:
+		Input.action_release("sprint")
+	if dist < 3.0:
+		if _interact_t < 0.0:
+			Input.action_press("interact")
+			_interact_t = t
+		elif t - _interact_t > 0.12:
+			Input.action_release("interact")
+			_interact_t = -1.0
+
+func _drive(delta: float) -> void:
+	var to := mission.target - car.global_position
+	to.y = 0.0
+	var dist := to.length()
+	var fwd := car.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var err := wrapf(atan2(to.x, to.z) - atan2(fwd.x, fwd.z), -PI, PI)
+
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	if err > 0.04:
+		Input.action_press("move_left")
+	elif err < -0.04:
+		Input.action_press("move_right")
+
+	var speed := car.linear_velocity.length()
+	var want := 16.0 if absf(err) < 0.3 else 8.0
+	if dist < 26.0:
+		want = 9.0
+	if dist < 12.0:
+		want = 5.0
+	if speed < want:
+		Input.action_press("move_forward")
+	else:
+		Input.action_release("move_forward")
+
+	if t > 10.4 or mission.deliveries >= 1:
+		_release_move()
+		_stage = 4
+
+func _stop(delta: float) -> void:
+	var speed := car.linear_velocity.length()
+	if speed > 1.2:
+		Input.action_press("move_back")
+	else:
+		Input.action_release("move_back")
+		Input.action_press("handbrake")
+	if t > 11.8 and _interact_t < 0.0:
+		Input.action_press("interact")
+		_interact_t = t
+	elif _interact_t > 0.0 and t - _interact_t > 0.12:
+		Input.action_release("interact")
+		_interact_t = -1.0
+		_stage = 5
+
+func _walk_away(delta: float) -> void:
+	Input.action_release("handbrake")
+	if t < 13.9:
+		return
+	cam.yaw = lerp_angle(cam.yaw, cam.yaw + 0.9, delta * 0.9)
+	Input.action_press("move_forward")
+
+func _take_shot() -> void:
+	if _shot_i >= _shot_times.size():
+		return
+	if t >= _shot_times[_shot_i]:
+		_shot_i += 1
+		var img := get_viewport().get_texture().get_image()
+		if img:
+			img.save_png("%s/shot_%d.png" % [_shot_dir, _shot_i])
+			print("shot %d at t=%.1f" % [_shot_i, t])
