@@ -9,6 +9,7 @@ const STEER_LOW := 0.62
 const STEER_HIGH := 0.16
 
 var sfx: Sfx
+var paint_color := Color(0.74, 0.13, 0.12)
 var driver_in := false
 var speed_kph := 0.0
 
@@ -109,7 +110,7 @@ func _build_body() -> void:
 	_visual = Node3D.new()
 	_visual.rotation.y = PI
 	add_child(_visual)
-	var paint := _mat(Color(0.74, 0.13, 0.12), 0.22, 0.62)
+	var paint := _mat(paint_color, 0.22, 0.62)
 	var glass := _mat(Color(0.06, 0.09, 0.12), 0.08, 0.5)
 	var trim := _mat(Color(0.10, 0.10, 0.11), 0.55, 0.4)
 	var chrome := _mat(Color(0.78, 0.79, 0.82), 0.2, 0.95)
@@ -149,6 +150,9 @@ func _build_body() -> void:
 		spot.shadow_enabled = false
 		spot.visible = false
 		_visual.add_child(spot)
+
+func set_paint(c: Color) -> void:
+	paint_color = c
 
 func set_driver(v: bool) -> void:
 	driver_in = v
