@@ -73,13 +73,13 @@ func _build() -> void:
 
 	_tracer = MeshInstance3D.new()
 	var tb := BoxMesh.new()
-	tb.size = Vector3(0.10, 0.10, 1.0)
+	tb.size = Vector3(0.16, 0.16, 1.0)
 	_tracer.mesh = tb
 	var tm := StandardMaterial3D.new()
 	tm.albedo_color = Color(1.0, 0.85, 0.35)
 	tm.emission_enabled = true
 	tm.emission = Color(1.0, 0.8, 0.3)
-	tm.emission_energy_multiplier = 3.0
+	tm.emission_energy_multiplier = 6.0
 	tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_tracer.material_override = tm
 	_tracer.visible = false
@@ -91,7 +91,10 @@ func _process(delta: float) -> void:
 		_gun.visible = not player.in_car
 
 func demo_shot(camera: Camera3D, dist: float) -> void:
-	var to := camera.global_position + -camera.global_transform.basis.z * dist
+	var fwd := -camera.global_transform.basis.z
+	fwd = fwd.rotated(Vector3.UP, -0.42)
+	var to := camera.global_position + fwd * dist
+	to.y = _muzzle.global_position.y + 0.1
 	var muzzle_pos := _muzzle.global_position
 	_tracer.global_position = (muzzle_pos + to) * 0.5
 	_tracer.look_at(to, Vector3.UP)
@@ -99,7 +102,7 @@ func demo_shot(camera: Camera3D, dist: float) -> void:
 	_tracer.visible = true
 	_muzzle.visible = true
 	var tw := create_tween()
-	tw.tween_interval(0.5)
+	tw.tween_interval(1.1)
 	tw.tween_callback(func():
 		_tracer.visible = false
 		_muzzle.visible = false)
@@ -132,7 +135,7 @@ func try_fire(camera: Camera3D) -> void:
 	_tracer.visible = true
 	_muzzle.visible = true
 	var tw := create_tween()
-	tw.tween_interval(0.5)
+	tw.tween_interval(1.1)
 	tw.tween_callback(func():
 		_tracer.visible = false
 		_muzzle.visible = false)
@@ -144,28 +147,28 @@ func _puff(at: Vector3) -> void:
 	var root := Node3D.new()
 	get_tree().current_scene.add_child(root)
 	root.global_position = at
-	for i in 10:
+	for i in 14:
 		var b := MeshInstance3D.new()
 		var s := SphereMesh.new()
-		s.radius = 0.34
-		s.height = 0.68
+		s.radius = 0.5
+		s.height = 1.0
 		b.mesh = s
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.55, 0.85, 1.0, 0.85)
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.emission_enabled = true
 		m.emission = Color(0.4, 0.75, 1.0)
-		m.emission_energy_multiplier = 1.6
+		m.emission_energy_multiplier = 3.2
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		b.material_override = m
 		root.add_child(b)
 		var dir := Vector3(randf_range(-1, 1), randf_range(0.1, 1), randf_range(-1, 1)).normalized()
 		var t := create_tween()
 		t.set_parallel(true)
-		t.tween_property(b, "position", dir * randf_range(0.5, 1.2), 0.45)
-		t.tween_property(b, "scale", Vector3.ONE * 0.1, 0.45)
+		t.tween_property(b, "position", dir * randf_range(0.8, 1.8), 0.6)
+		t.tween_property(b, "scale", Vector3.ONE * 0.15, 0.6)
 	var cleanup := create_tween()
-	cleanup.tween_interval(0.65)
+	cleanup.tween_interval(0.85)
 	cleanup.tween_callback(root.queue_free)
 
 	var flash := OmniLight3D.new()
