@@ -177,7 +177,8 @@ func _physics_process(delta: float) -> void:
 				engine_force = 0.0
 				brake = MAX_BRAKE * absf(throttle)
 			else:
-				engine_force = -MAX_ENGINE_FORCE * 0.45 * throttle
+				# reverse: throttle is negative, so this pushes backwards
+				engine_force = MAX_ENGINE_FORCE * 0.42 * throttle
 				brake = 0.0
 		else:
 			engine_force = 0.0
