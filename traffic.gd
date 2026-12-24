@@ -4,7 +4,7 @@ extends Node3D
 
 const LANE := 3.0
 const CELL := 48.0
-const HALF := 96.0
+const HALF := 144.0
 
 var city: City
 var cars: Array[TrafficCar] = []
@@ -31,7 +31,7 @@ func setup(c: City, count: int) -> void:
 			car.spawn(self, _rng)
 
 func road_line() -> float:
-	return -HALF + _rng.randi_range(0, 4) * CELL
+	return -HALF + _rng.randi_range(0, 6) * CELL
 
 func randf_range(a: float, b: float) -> float:
 	return _rng.randf_range(a, b)
