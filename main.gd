@@ -60,7 +60,7 @@ func _ready() -> void:
 	hud = HUD.new()
 	hud.name = "HUD"
 	add_child(hud)
-	hud.attach(car, player)
+	hud.attach(car, player, city.zone_names())
 
 	mission = Mission.new()
 	mission.name = "Mission"
@@ -123,6 +123,7 @@ func _process(_delta: float) -> void:
 
 	if snow_fx and cam:
 		snow_fx.global_position = Vector3(cam.global_position.x, cam.global_position.y + 12.0, cam.global_position.z)
+	hud.update_district(player.global_position if not player.in_car else car.global_position)
 	hud.set_speed(car.speed_kph, player.in_car)
 	if player.in_car:
 		hud.set_prompt("E  للخروج من العربية")
