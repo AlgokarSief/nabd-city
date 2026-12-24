@@ -12,6 +12,7 @@ var _gear: Label
 var _flash: Label
 var _hint: Label
 var _timer_bar: ColorRect
+var _minimap: Minimap
 var _flash_tween: Tween
 
 const INK := Color(0.96, 0.95, 0.92)
@@ -99,18 +100,35 @@ func _ready() -> void:
 	_flash.modulate.a = 0.0
 	add_child(_flash)
 
+	_minimap = Minimap.new()
+	_minimap.anchor_left = 0.0
+	_minimap.anchor_right = 0.0
+	_minimap.anchor_top = 1.0
+	_minimap.anchor_bottom = 1.0
+	_minimap.offset_left = 34
+	_minimap.offset_top = -236
+	_minimap.offset_right = 34 + 196
+	_minimap.offset_bottom = -40
+	add_child(_minimap)
+
 	_hint = _label(19, DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	_hint.anchor_top = 1.0
 	_hint.anchor_bottom = 1.0
 	_hint.offset_left = 34
-	_hint.offset_top = -120
-	_hint.offset_bottom = -20
+	_hint.offset_top = -330
+	_hint.offset_bottom = -280
 	_hint.offset_right = 600
 	_hint.text = "WASD حركة   Shift جري   Space نطة\nE اركب/انزل   R عدّل العربية   H كلاكس   Esc الماوس"
 	add_child(_hint)
 	var tw := create_tween()
 	tw.tween_interval(9.0)
 	tw.tween_property(_hint, "modulate:a", 0.0, 2.0)
+
+func attach(c: Car, p: Player) -> void:
+	_minimap.setup(c, p, null)
+
+func attach_mission(m: Mission) -> void:
+	_minimap.mission = m
 
 func _load_font() -> Font:
 	var f := FontFile.new()
