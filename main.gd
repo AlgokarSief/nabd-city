@@ -10,6 +10,8 @@ var cam: CameraRig
 var hud: HUD
 var mission: Mission
 var sfx: Sfx
+var traffic: Traffic
+var peds: Pedestrians
 var demo: Demo
 
 func _ready() -> void:
@@ -24,6 +26,16 @@ func _ready() -> void:
 	city.name = "City"
 	add_child(city)
 	city.build(SEED)
+
+	traffic = Traffic.new()
+	traffic.name = "Traffic"
+	add_child(traffic)
+	traffic.setup(city, 10)
+
+	peds = Pedestrians.new()
+	peds.name = "Pedestrians"
+	add_child(peds)
+	peds.setup(24)
 
 	car = Car.new()
 	car.name = "Car"
@@ -46,11 +58,13 @@ func _ready() -> void:
 	hud = HUD.new()
 	hud.name = "HUD"
 	add_child(hud)
+	hud.attach(car, player)
 
 	mission = Mission.new()
 	mission.name = "Mission"
 	add_child(mission)
 	mission.setup(city, hud, sfx, car, player)
+	hud.attach_mission(mission)
 
 	if _demo_mode():
 		demo = Demo.new()
