@@ -94,7 +94,7 @@ func _build_marker() -> void:
 
 func _new_target() -> void:
 	var from := car.global_position
-	var p := Vector3(-3.0, 0.0, -92.0) if deliveries == 0 else city.random_road_point(from, 55.0, 190.0)
+	var p := Vector3(-3.0, 0.0, -30.0) if deliveries == 0 else city.random_road_point(from, 55.0, 190.0)
 	if p.distance_to(from) < 30.0:
 		p = from + Vector3(-3.0, 0, -70.0)
 	p.y = 0.0
@@ -111,6 +111,15 @@ func _process(delta: float) -> void:
 	_gem.rotation.y += delta * 1.6
 	_gem.position.y = 3.4 + sin(_t * 2.0) * 0.25
 	_beam.visible = active
+	if active:
+		var cam_pos := Vector3.ZERO
+		var vp := get_viewport()
+		if vp and vp.get_camera_3d():
+			cam_pos = vp.get_camera_3d().global_position
+		var near := clampf((cam_pos.distance_to(target) - 7.0) / 16.0, 0.0, 1.0)
+		var mat := _beam.material_override as StandardMaterial3D
+		if mat:
+			mat.albedo_color.a = 0.22 * near
 
 	var pos := car.global_position if player != null and player.in_car else (player.global_position if player else car.global_position)
 	var dist := pos.distance_to(target)
