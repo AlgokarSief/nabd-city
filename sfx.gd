@@ -58,6 +58,14 @@ func play_thud(at: Vector3, strength: float) -> void:
 	_thud.volume_db = lerpf(-26.0, -8.0, clampf(strength, 0.0, 1.0))
 	_thud.play()
 
+func play_pop(at: Vector3) -> void:
+	if _thud == null:
+		return
+	_thud.global_position = at
+	_thud.volume_db = -10.0
+	_thud.pitch_scale = 1.9
+	_thud.play()
+
 func play_chime() -> void:
 	_chime.play()
 
