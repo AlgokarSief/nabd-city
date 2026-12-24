@@ -3,13 +3,18 @@ extends Control
 ## Fixed city map drawn in the HUD: roads, blocks, the delivery beacon and your arrow.
 
 const SIZE := 196.0
-const WORLD := 210.0
+const WORLD := 470.0
+const CELL := 48.0
+const HALF := 144.0
+const RIVER_W := 96.0
 
 var car: Car
 var player: Player
 var mission: Mission
+var city_zones: Array = []
 
-func setup(c: Car, p: Player, m: Mission) -> void:
+func setup(c: Car, p: Player, m: Mission, zones: Array = []) -> void:
+	city_zones = zones
 	car = c
 	player = p
 	mission = m
@@ -26,19 +31,35 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, SIZE, SIZE), Color(0.04, 0.05, 0.07, 0.74))
 	draw_rect(Rect2(0, 0, SIZE, SIZE), Color(1, 1, 1, 0.22), false, 1.5)
 
+	# the Nile
+	var river_rect := Rect2(c + Vector2(-HALF - RIVER_W - 4.0, -HALF - 30.0) * s, Vector2(RIVER_W, (HALF + 30.0) * 2.0) * s)
+	draw_rect(river_rect, Color(0.10, 0.24, 0.34, 0.95))
+
 	# block footprints
-	for i in 4:
-		for j in 4:
-			var bx := -96.0 + i * 48.0 + 24.0
-			var bz := -96.0 + j * 48.0 + 24.0
+	for i in 6:
+		for j in 6:
+			var bx := -HALF + i * CELL + CELL * 0.5
+			var bz := -HALF + j * CELL + CELL * 0.5
 			var rect := Rect2(c + Vector2(bx - 17.0, bz - 17.0) * s, Vector2(34.0, 34.0) * s)
-			draw_rect(rect, Color(0.16, 0.17, 0.19, 0.95))
+			var col := Color(0.16, 0.17, 0.19, 0.95)
+			if i == 2 and j == 3:
+				col = Color(0.45, 0.43, 0.38, 0.95)
+			draw_rect(rect, col)
 
 	# roads
-	for i in 5:
-		var p := -96.0 + i * 48.0
-		draw_line(c + Vector2(p, -105.0) * s, c + Vector2(p, 105.0) * s, Color(0.42, 0.44, 0.47, 0.9), maxf(1.0, 14.0 * s))
-		draw_line(c + Vector2(-105.0, p) * s, c + Vector2(105.0, p) * s, Color(0.42, 0.44, 0.47, 0.9), maxf(1.0, 14.0 * s))
+	for i in 7:
+		var p := -HALF + i * CELL
+		draw_line(c + Vector2(p, -HALF) * s, c + Vector2(p, HALF) * s, Color(0.42, 0.44, 0.47, 0.9), maxf(1.0, 14.0 * s))
+		draw_line(c + Vector2(-HALF, p) * s, c + Vector2(HALF, p) * s, Color(0.42, 0.44, 0.47, 0.9), maxf(1.0, 14.0 * s))
+
+	# bridges
+	for bz in [-CELL, CELL * 2.0]:
+		draw_line(c + Vector2(-HALF - RIVER_W - 4.0, bz) * s, c + Vector2(-HALF, bz) * s, Color(0.75, 0.75, 0.78, 0.95), maxf(1.5, 9.0 * s))
+
+	# landmark tower
+	draw_circle(c + Vector2(-HALF - RIVER_W - 42.0, CELL) * s, 2.5, Color(0.95, 0.85, 0.55))
+
+
 
 	if mission != null and mission.active:
 		var tp := c + Vector2(mission.target.x, mission.target.z) * s
