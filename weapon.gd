@@ -73,7 +73,7 @@ func _build() -> void:
 
 	_tracer = MeshInstance3D.new()
 	var tb := BoxMesh.new()
-	tb.size = Vector3(0.03, 0.03, 1.0)
+	tb.size = Vector3(0.07, 0.07, 1.0)
 	_tracer.mesh = tb
 	var tm := StandardMaterial3D.new()
 	tm.albedo_color = Color(1.0, 0.85, 0.35)
@@ -113,7 +113,7 @@ func try_fire(camera: Camera3D) -> void:
 	_tracer.visible = true
 	_muzzle.visible = true
 	var tw := create_tween()
-	tw.tween_interval(0.07)
+	tw.tween_interval(0.32)
 	tw.tween_callback(func():
 		_tracer.visible = false
 		_muzzle.visible = false)
@@ -128,8 +128,8 @@ func _puff(at: Vector3) -> void:
 	for i in 7:
 		var b := MeshInstance3D.new()
 		var s := SphereMesh.new()
-		s.radius = 0.16
-		s.height = 0.32
+		s.radius = 0.22
+		s.height = 0.44
 		b.mesh = s
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.55, 0.85, 1.0, 0.85)
