@@ -71,7 +71,17 @@ func _process(delta: float) -> void:
 		stiff = 6.5
 		fov = lerpf(fov, 74.0 + clampf(car.speed_kph * 0.16, 0.0, 14.0), 1.0 - exp(-3.0 * delta))
 
-	desired = _clip_against_world(pivot, desired)
+	var excl: Array[RID] = []
+	if mode == Mode.FOOT and player:
+		excl.append(player.get_rid())
+	elif car:
+		excl.append(car.get_rid())
+	var clipped := _clip_against_world(pivot, desired, excl)
+	var cam_dist := pivot.distance_to(clipped)
+	if cam_dist < 3.2:
+		# squeezed by a wall: rise over it instead of sitting inside geometry
+		clipped.y += (3.2 - cam_dist) * 0.9
+	desired = clipped
 
 	if not _inited:
 		_pos = desired
@@ -85,9 +95,10 @@ func _process(delta: float) -> void:
 	if _pos.distance_to(_look) > 0.05:
 		look_at(_look, Vector3.UP)
 
-func _clip_against_world(from: Vector3, to: Vector3) -> Vector3:
+func _clip_against_world(from: Vector3, to: Vector3, excl: Array[RID]) -> Vector3:
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.exclude = excl
 	q.collision_mask = 1
 	var hit := space.intersect_ray(q)
 	if hit.is_empty():
