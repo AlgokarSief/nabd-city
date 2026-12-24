@@ -472,7 +472,7 @@ func _make_spawns() -> void:
 
 func extra_car_spots() -> Array:
 	return [
-		{"pos": Vector3(-3.0, 0.45, -CELL * 1.0 + 20.0), "yaw": PI, "color": Color(0.13, 0.22, 0.42)},
+		{"pos": Vector3(-5.6, 0.45, -33.0), "yaw": PI, "color": Color(0.13, 0.22, 0.42)},
 		{"pos": Vector3(CELL * 0.5 + 3.0, 0.45, CELL * 0.5), "yaw": PI * 0.5, "color": Color(0.85, 0.85, 0.87)},
 		{"pos": Vector3(-CELL * 1.5 - 3.0, 0.45, -CELL * 0.5), "yaw": 0.0, "color": Color(0.20, 0.36, 0.28)},
 		{"pos": Vector3(CELL * 1.5 - 3.0, 0.45, -CELL * 1.5), "yaw": PI, "color": Color(0.75, 0.55, 0.12)},
@@ -483,7 +483,7 @@ func shop_spots() -> Array:
 		{"pos": Vector3(-ROAD * 0.5 - 3.0, CURB_H, 34.0), "yaw": PI * 0.5, "name": "بجه", "color": Color(0.85, 0.22, 0.18)},
 		{"pos": Vector3(-ROAD * 0.5 - 3.0, CURB_H, 43.0), "yaw": PI * 0.5, "name": "كشري", "color": Color(0.95, 0.72, 0.15)},
 		{"pos": Vector3(-ROAD * 0.5 - 3.0, CURB_H, 52.0), "yaw": PI * 0.5, "name": "عصير", "color": Color(0.20, 0.55, 0.35)},
-		{"pos": Vector3(-ROAD * 0.5 - 3.0, CURB_H, -16.0), "yaw": PI * 0.5, "name": "بقالة", "color": Color(0.25, 0.45, 0.75)},
+		{"pos": Vector3(-ROAD * 0.5 - 3.0, CURB_H, -30.0), "yaw": PI * 0.5, "name": "بجه", "color": Color(0.85, 0.22, 0.18)},
 		{"pos": Vector3(ROAD * 0.5 + 3.0, CURB_H, -2.0), "yaw": -PI * 0.5, "name": "مخبز", "color": Color(0.80, 0.55, 0.25)},
 		{"pos": Vector3(ROAD * 0.5 + 3.0, CURB_H, -24.0), "yaw": -PI * 0.5, "name": "بجه", "color": Color(0.85, 0.22, 0.18)},
 	]
