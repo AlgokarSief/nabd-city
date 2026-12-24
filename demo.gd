@@ -33,7 +33,7 @@ func _process(delta: float) -> void:
 			if t > 0.7:
 				_stage = 1
 		1:
-			if t > 1.9 and t < 2.25:
+			if (t > 1.4 and t < 1.8) or (t > 2.2 and t < 2.6):
 				Input.action_press("fire")
 			else:
 				Input.action_release("fire")
