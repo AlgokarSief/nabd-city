@@ -30,7 +30,14 @@ jobs:
           godot --headless --import || true
           godot --headless --export-release "Windows Desktop" build/NabdCity.exe
           ls -la build
+      - name: Upload build artifact
+        if: github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')
+        uses: actions/upload-artifact@v4
+        with:
+          name: NabdCity-windows
+          path: build/NabdCity.exe
       - name: Publish release
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.1
