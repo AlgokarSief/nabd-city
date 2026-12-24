@@ -6,8 +6,11 @@ extends Node3D
 const CELL := 48.0
 const ROAD := 14.0
 const BLOCK := CELL - ROAD
-const GRID := 4
+const GRID := 6
 const CURB_H := 0.16
+const RIVER_W := 96.0
+const SQUARE_I := 2
+const SQUARE_J := 3
 const HALF := GRID * CELL * 0.5
 
 var start_transform: Transform3D
@@ -39,6 +42,11 @@ func build(seed_value: int) -> void:
 	_make_blocks()
 	_make_street_furniture()
 	_make_parked_cars()
+	_make_river()
+	_make_bridges()
+	_make_square()
+	_make_tower()
+	_make_far_bank()
 	_make_skyline()
 	_add_christmas_tree(Vector3(-9.4, CURB_H, 8.0))
 	_make_spawns()
@@ -151,6 +159,8 @@ func _make_blocks() -> void:
 		for j in GRID:
 			var center := Vector3(-HALF + i * CELL + CELL * 0.5, 0, -HALF + j * CELL + CELL * 0.5)
 			_add_sidewalk(center)
+			if i == SQUARE_I and j == SQUARE_J:
+				continue
 			_fill_block(center)
 
 func _add_sidewalk(center: Vector3) -> void:
@@ -182,9 +192,12 @@ func _fill_block(center: Vector3) -> void:
 				continue
 			var w := rng.randf_range(lot * 0.45, lot * 0.66)
 			var d := rng.randf_range(lot * 0.45, lot * 0.66)
-			var h := rng.randf_range(9.0, 30.0)
-			if roll > 0.94:
-				h = rng.randf_range(34.0, 52.0)
+			var h := rng.randf_range(9.0, 26.0)
+			var downtown := absf(c.x) < CELL * 2.2 and absf(c.z) < CELL * 2.2
+			if downtown:
+				h = rng.randf_range(30.0, 68.0)
+			elif roll > 0.9:
+				h = rng.randf_range(34.0, 58.0)
 			_add_building(c, w, d, h)
 
 func _add_building(c: Vector3, w: float, d: float, h: float) -> void:
@@ -561,3 +574,192 @@ func _add_christmas_tree(pos: Vector3) -> void:
 		ball.material_override = bm
 		ball.position = Vector3(cos(a) * r, h, sin(a) * r)
 		root.add_child(ball)
+
+
+# ---------------------------------------------------------------- Cairo pieces
+
+func _make_river() -> void:
+	var water := PlaneMesh.new()
+	water.size = Vector2(RIVER_W, GRID * CELL + 260.0)
+	var mi := MeshInstance3D.new()
+	mi.name = "Nile"
+	mi.mesh = water
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.10, 0.22, 0.30)
+	mat.roughness = 0.08
+	mat.metallic = 0.35
+	mi.material_override = mat
+	mi.position = Vector3(-HALF - RIVER_W * 0.5 - 4.0, -0.55, 0)
+	add_child(mi)
+
+	# embankment wall along the corniche
+	var wall := MeshInstance3D.new()
+	var wbox := BoxMesh.new()
+	wbox.size = Vector3(2.0, 2.2, GRID * CELL + 260.0)
+	wall.mesh = wbox
+	wall.material_override = _concrete
+	wall.position = Vector3(-HALF - 5.0, 0.0, 0)
+	add_child(wall)
+
+func _make_bridges() -> void:
+	for z in [-CELL * 1.0, CELL * 2.0]:
+		var deck := MeshInstance3D.new()
+		var dbox := BoxMesh.new()
+		dbox.size = Vector3(RIVER_W + 16.0, 1.0, 13.0)
+		deck.mesh = dbox
+		deck.material_override = _concrete
+		deck.position = Vector3(-HALF - RIVER_W * 0.5 - 4.0, 0.9, z)
+		add_child(deck)
+		var body := StaticBody3D.new()
+		var col := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(RIVER_W + 16.0, 1.0, 13.0)
+		col.shape = shape
+		body.add_child(col)
+		body.position = deck.position
+		add_child(body)
+		for sx in [-1.0, 1.0]:
+			var tower := MeshInstance3D.new()
+			var tbox := BoxMesh.new()
+			tbox.size = Vector3(3.0, 9.0, 3.0)
+			tower.mesh = tbox
+			tower.material_override = _concrete
+			tower.position = Vector3(-HALF - 8.0 + sx * 26.0, 4.5, z)
+			add_child(tower)
+		for k in 6:
+			var lamp := MeshInstance3D.new()
+			var lbox := BoxMesh.new()
+			lbox.size = Vector3(0.3, 0.3, 0.3)
+			lamp.mesh = lbox
+			lamp.material_override = _lamp_mat
+			lamp.position = Vector3(-HALF - 8.0 - k * 16.0, 1.9, z)
+			add_child(lamp)
+
+func _make_square() -> void:
+	var c := Vector3(-HALF + SQUARE_I * CELL + CELL * 0.5, 0, -HALF + SQUARE_J * CELL + CELL * 0.5)
+	var plaza := MeshInstance3D.new()
+	var pbox := BoxMesh.new()
+	pbox.size = Vector3(BLOCK, 0.08, BLOCK)
+	plaza.mesh = pbox
+	var pm := StandardMaterial3D.new()
+	pm.albedo_color = Color(0.82, 0.80, 0.74)
+	pm.roughness = 0.9
+	plaza.material_override = pm
+	plaza.position = c + Vector3(0, CURB_H + 0.04, 0)
+	add_child(plaza)
+
+	# circular monument in the middle
+	var base := MeshInstance3D.new()
+	var bcyl := CylinderMesh.new()
+	bcyl.top_radius = 6.0
+	bcyl.bottom_radius = 6.5
+	bcyl.height = 0.7
+	base.mesh = bcyl
+	base.material_override = _concrete
+	base.position = c + Vector3(0, CURB_H + 0.35, 0)
+	add_child(base)
+
+	var obelisk := MeshInstance3D.new()
+	var ocyl := CylinderMesh.new()
+	ocyl.top_radius = 0.5
+	ocyl.bottom_radius = 1.2
+	ocyl.height = 12.0
+	obelisk.mesh = ocyl
+	obelisk.material_override = _concrete
+	obelisk.position = c + Vector3(0, CURB_H + 6.5, 0)
+	add_child(obelisk)
+
+	for k in 10:
+		var a := TAU * float(k) / 10.0
+		_add_tree(c + Vector3(cos(a) * 12.0, CURB_H, sin(a) * 12.0))
+
+	# museum-like block on the east side of the square
+	var mus := MeshInstance3D.new()
+	var mbox := BoxMesh.new()
+	mbox.size = Vector3(26.0, 12.0, 16.0)
+	mus.mesh = mbox
+	var mm := StandardMaterial3D.new()
+	mm.albedo_color = Color(0.62, 0.36, 0.30)
+	mm.roughness = 0.85
+	mus.material_override = mm
+	mus.position = c + Vector3(BLOCK * 0.5 + 16.0, CURB_H + 6.0, 0)
+	add_child(mus)
+	var mus_col := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(26.0, 12.0, 16.0)
+	col.shape = shape
+	mus_col.add_child(col)
+	mus_col.position = mus.position
+	add_child(mus_col)
+
+func _make_tower() -> void:
+	var base := Vector3(-HALF - RIVER_W - 42.0, 0.0, CELL * 1.0)
+	var tower := Node3D.new()
+	tower.position = base
+	add_child(tower)
+
+	var shaft := MeshInstance3D.new()
+	var scyl := CylinderMesh.new()
+	scyl.top_radius = 5.0
+	scyl.bottom_radius = 7.5
+	scyl.height = 88.0
+	shaft.mesh = scyl
+	shaft.material_override = _concrete
+	shaft.position = Vector3(0, 44.0, 0)
+	tower.add_child(shaft)
+
+	var crown := MeshInstance3D.new()
+	var ccyl := CylinderMesh.new()
+	ccyl.top_radius = 9.0
+	ccyl.bottom_radius = 6.5
+	ccyl.height = 12.0
+	crown.mesh = ccyl
+	crown.material_override = _lamp_mat
+	crown.position = Vector3(0, 94.0, 0)
+	tower.add_child(crown)
+
+	var spire := MeshInstance3D.new()
+	var pcyl := CylinderMesh.new()
+	pcyl.top_radius = 0.15
+	pcyl.bottom_radius = 1.2
+	pcyl.height = 16.0
+	spire.mesh = pcyl
+	spire.material_override = _dark_metal
+	spire.position = Vector3(0, 108.0, 0)
+	tower.add_child(spire)
+
+	var beacon := OmniLight3D.new()
+	beacon.light_color = Color(1.0, 0.9, 0.65)
+	beacon.light_energy = 2.0
+	beacon.omni_range = 40.0
+	beacon.position = Vector3(0, 92.0, 0)
+	tower.add_child(beacon)
+
+func _make_far_bank() -> void:
+	var bank := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(240.0, GRID * CELL + 260.0)
+	bank.mesh = plane
+	bank.material_override = _concrete
+	bank.position = Vector3(-HALF - RIVER_W - 125.0, -0.2, 0)
+	add_child(bank)
+
+	for k in 16:
+		var w := rng.randf_range(14.0, 30.0)
+		var h := rng.randf_range(16.0, 54.0)
+		var mi := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(w, h, w)
+		mi.mesh = box
+		mi.material_override = _building_material(h)
+		mi.position = Vector3(-HALF - RIVER_W - 30.0 - rng.randf_range(0.0, 190.0), h * 0.5, rng.randf_range(-HALF, HALF))
+		add_child(mi)
+
+func zone_names() -> Array:
+	return [
+		{"name": "كورنيش النيل", "pos": Vector3(-HALF - 8.0, 0, -CELL), "r": 70.0},
+		{"name": "ميدان التحرير", "pos": Vector3(-HALF + SQUARE_I * CELL + CELL * 0.5, 0, -HALF + SQUARE_J * CELL + CELL * 0.5), "r": 60.0},
+		{"name": "برج القاهرة", "pos": Vector3(-HALF - RIVER_W - 42.0, 0, CELL), "r": 70.0},
+		{"name": "وسط البلد", "pos": Vector3(CELL * 0.5, 0, CELL * 0.5), "r": 80.0},
+	]
