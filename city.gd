@@ -40,6 +40,7 @@ func build(seed_value: int) -> void:
 	_make_street_furniture()
 	_make_parked_cars()
 	_make_skyline()
+	_add_christmas_tree(Vector3(-9.4, CURB_H, 8.0))
 	_make_spawns()
 
 # ---------------------------------------------------------------- materials
@@ -57,14 +58,14 @@ func _make_materials() -> void:
 	tex.generate_mipmaps = true
 
 	_asphalt = StandardMaterial3D.new()
-	_asphalt.albedo_color = Color(0.17, 0.172, 0.18)
+	_asphalt.albedo_color = Color(0.40, 0.42, 0.46)
 	_asphalt.albedo_texture = tex
 	_asphalt.uv1_scale = Vector3(90, 90, 1)
 	_asphalt.roughness = 0.96
 	_asphalt.metallic = 0.0
 
 	_concrete = StandardMaterial3D.new()
-	_concrete.albedo_color = Color(0.58, 0.57, 0.53)
+	_concrete.albedo_color = Color(0.78, 0.79, 0.82)
 	_concrete.albedo_texture = tex
 	_concrete.uv1_scale = Vector3(26, 26, 1)
 	_concrete.roughness = 0.9
@@ -85,7 +86,7 @@ func _make_materials() -> void:
 	_lamp_mat.emission_energy_multiplier = 2.4
 
 	_foliage = StandardMaterial3D.new()
-	_foliage.albedo_color = Color(0.20, 0.34, 0.17)
+	_foliage.albedo_color = Color(0.16, 0.30, 0.18)
 	_foliage.roughness = 0.95
 
 	_bark = StandardMaterial3D.new()
@@ -439,7 +440,7 @@ func _make_skyline() -> void:
 
 func _make_spawns() -> void:
 	# player starts on the west sidewalk, the car is parked in the avenue facing down the street (-Z)
-	start_transform = Transform3D(Basis(), Vector3(-(ROAD * 0.5 + 1.1), CURB_H + 0.05, 21.0))
+	start_transform = Transform3D(Basis(), Vector3(-(ROAD * 0.5 + 1.1), CURB_H + 0.05, 19.0))
 	car_transform = Transform3D(Basis(Vector3.UP, PI), Vector3(-3.0, 0.45, 14.0))
 
 	road_points.clear()
@@ -473,3 +474,90 @@ func random_road_point(from: Vector3, min_dist: float, max_dist: float) -> Vecto
 			return p
 		best = p
 	return best
+
+
+func _add_christmas_tree(pos: Vector3) -> void:
+	var root := Node3D.new()
+	root.position = pos
+	add_child(root)
+
+	var trunk := MeshInstance3D.new()
+	var tcyl := CylinderMesh.new()
+	tcyl.top_radius = 0.42
+	tcyl.bottom_radius = 0.55
+	tcyl.height = 2.2
+	trunk.mesh = tcyl
+	trunk.material_override = _bark
+	trunk.position = Vector3(0, 1.1, 0)
+	root.add_child(trunk)
+
+	var green := StandardMaterial3D.new()
+	green.albedo_color = Color(0.10, 0.28, 0.16)
+	green.roughness = 0.85
+	var tiers := [
+		{"r": 3.1, "h": 3.4, "y": 3.2},
+		{"r": 2.4, "h": 3.0, "y": 5.0},
+		{"r": 1.6, "h": 2.6, "y": 6.7},
+	]
+	for t in tiers:
+		var cone := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.02
+		cm.bottom_radius = float(t["r"])
+		cm.height = float(t["h"])
+		cone.mesh = cm
+		cone.material_override = green
+		cone.position = Vector3(0, float(t["y"]), 0)
+		root.add_child(cone)
+
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color(1.0, 0.85, 0.35)
+	gold.emission_enabled = true
+	gold.emission = Color(1.0, 0.82, 0.3)
+	gold.emission_energy_multiplier = 3.0
+	var star := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.42
+	sm.height = 0.9
+	star.mesh = sm
+	star.material_override = gold
+	star.position = Vector3(0, 8.4, 0)
+	root.add_child(star)
+
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.86, 0.55)
+	light.light_energy = 3.0
+	light.omni_range = 18.0
+	light.position = Vector3(0, 4.5, 0)
+	root.add_child(light)
+
+	# baubles and fairy lights
+	var rng2 := RandomNumberGenerator.new()
+	rng2.seed = 777
+	for i in 46:
+		var a := rng2.randf() * TAU
+		var h := rng2.randf_range(2.2, 7.2)
+		var r := lerpf(3.0, 0.5, clampf((h - 2.2) / 5.0, 0.0, 1.0)) * rng2.randf_range(0.75, 1.0)
+		var ball := MeshInstance3D.new()
+		var bs := SphereMesh.new()
+		bs.radius = rng2.randf_range(0.10, 0.16)
+		bs.height = bs.radius * 2.0
+		ball.mesh = bs
+		var bm := StandardMaterial3D.new()
+		var pick := rng2.randi() % 3
+		if pick == 0:
+			bm.albedo_color = Color(0.85, 0.12, 0.12)
+			bm.emission_enabled = true
+			bm.emission = Color(1.0, 0.2, 0.15)
+		elif pick == 1:
+			bm.albedo_color = Color(0.95, 0.80, 0.25)
+			bm.emission_enabled = true
+			bm.emission = Color(1.0, 0.85, 0.3)
+		else:
+			bm.albedo_color = Color(0.85, 0.88, 0.95)
+			bm.emission_enabled = true
+			bm.emission = Color(0.9, 0.93, 1.0)
+		bm.emission_energy_multiplier = 1.8
+		ball.material_override = bm
+		ball.position = Vector3(cos(a) * r, h, sin(a) * r)
+		root.add_child(ball)
