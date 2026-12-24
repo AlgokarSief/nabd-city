@@ -1,0 +1,45 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.8 and export templates
+        run: |
+          set -e
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          sudo mv Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
+          sudo chmod +x /usr/local/bin/godot
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
+          unzip -q Godot_v4.8-stable_export_templates.tpz -d /tmp/tpl
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv /tmp/tpl/templates "$HOME/.local/share/godot/export_templates/4.8.stable"
+      - name: Export Windows build
+        run: |
+          mkdir -p build
+          godot --headless --import || true
+          godot --headless --export-release "Windows Desktop" build/NabdCity.exe
+          ls -la build
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1
+          name: Nabd City v0.1 - نبض المدينة
+          body: |
+            أول نسخة قابلة للعب: مدينة صغيرة، مشي في المنظور الثالث، عربية تركبها وتسوقها، وتوصيلات بمؤقت.
+
+            - Windows x86_64, Godot 4.8, Forward+ (Vulkan)
+            - الـ exe مش موقّع: ويندوز هيظهر تحذير SmartScreen، دوس More info ثم Run anyway
+            - التحكم: WASD حركة، Shift جري، Space نطة/هاند بريك، E اركب أو انزل، R عدّل العربية، H كلاكس، Esc الماوس
+          files: build/NabdCity.exe
+          make_latest: true
