@@ -73,7 +73,7 @@ func _build() -> void:
 
 	_tracer = MeshInstance3D.new()
 	var tb := BoxMesh.new()
-	tb.size = Vector3(0.07, 0.07, 1.0)
+	tb.size = Vector3(0.10, 0.10, 1.0)
 	_tracer.mesh = tb
 	var tm := StandardMaterial3D.new()
 	tm.albedo_color = Color(1.0, 0.85, 0.35)
@@ -87,6 +87,25 @@ func _build() -> void:
 
 func _process(delta: float) -> void:
 	_cool = maxf(0.0, _cool - delta)
+	if _gun and player:
+		_gun.visible = not player.in_car
+
+func demo_shot(camera: Camera3D, dist: float) -> void:
+	var to := camera.global_position + -camera.global_transform.basis.z * dist
+	var muzzle_pos := _muzzle.global_position
+	_tracer.global_position = (muzzle_pos + to) * 0.5
+	_tracer.look_at(to, Vector3.UP)
+	_tracer.scale = Vector3(1, 1, maxf(0.2, muzzle_pos.distance_to(to)))
+	_tracer.visible = true
+	_muzzle.visible = true
+	var tw := create_tween()
+	tw.tween_interval(0.5)
+	tw.tween_callback(func():
+		_tracer.visible = false
+		_muzzle.visible = false)
+	_puff(to)
+	if _sfx:
+		_sfx.play_pop(muzzle_pos)
 
 func try_fire(camera: Camera3D) -> void:
 	if _cool > 0.0 or player == null or player.in_car:
@@ -113,7 +132,7 @@ func try_fire(camera: Camera3D) -> void:
 	_tracer.visible = true
 	_muzzle.visible = true
 	var tw := create_tween()
-	tw.tween_interval(0.32)
+	tw.tween_interval(0.5)
 	tw.tween_callback(func():
 		_tracer.visible = false
 		_muzzle.visible = false)
@@ -125,11 +144,11 @@ func _puff(at: Vector3) -> void:
 	var root := Node3D.new()
 	get_tree().current_scene.add_child(root)
 	root.global_position = at
-	for i in 7:
+	for i in 10:
 		var b := MeshInstance3D.new()
 		var s := SphereMesh.new()
-		s.radius = 0.22
-		s.height = 0.44
+		s.radius = 0.34
+		s.height = 0.68
 		b.mesh = s
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.55, 0.85, 1.0, 0.85)
@@ -149,5 +168,12 @@ func _puff(at: Vector3) -> void:
 	cleanup.tween_interval(0.65)
 	cleanup.tween_callback(root.queue_free)
 
+	var flash := OmniLight3D.new()
+	flash.light_color = Color(0.6, 0.85, 1.0)
+	flash.light_energy = 6.0
+	flash.omni_range = 8.0
+	root.add_child(flash)
+	var ft := create_tween()
+	ft.tween_property(flash, "light_energy", 0.0, 0.35)
 	if peds:
 		peds.startle(at, 7.0)
