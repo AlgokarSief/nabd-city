@@ -16,9 +16,9 @@ var _wheels: Array[Node3D] = []
 
 func spawn(owner: Traffic, rng: RandomNumberGenerator) -> void:
 	axis = rng.randi_range(0, 1)
-	line = -96.0 + rng.randi_range(0, 4) * CELL
+	line = -144.0 + rng.randi_range(0, 6) * CELL
 	dir = 1.0 if rng.randf() < 0.5 else -1.0
-	coord = -96.0 + rng.randf_range(0.2, 3.8) * CELL
+	coord = -144.0 + rng.randf_range(0.2, 5.8) * CELL
 	speed = rng.randf_range(9.0, 13.5)
 	_to_next = 8.0 + rng.randf() * 30.0
 	_build(rng)
