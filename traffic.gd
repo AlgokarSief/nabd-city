@@ -14,10 +14,21 @@ func setup(c: City, count: int) -> void:
 	city = c
 	_rng.seed = 8123
 	print("traffic cars: ", count)
+	# a few cars on the avenue, oncoming, so the street is never empty in the opening view
+	var seeded := [
+		{"axis": 0, "line": 0.0, "dir": 1.0, "coord": -18.0},
+		{"axis": 0, "line": 0.0, "dir": 1.0, "coord": -46.0},
+		{"axis": 0, "line": 0.0, "dir": 1.0, "coord": -74.0},
+		{"axis": 0, "line": -48.0, "dir": -1.0, "coord": -30.0},
+		{"axis": 1, "line": 0.0, "dir": 1.0, "coord": -40.0},
+	]
 	for i in count:
 		var car := TrafficCar.new()
 		add_child(car)
-		car.spawn(self, _rng)
+		if i < seeded.size():
+			car.spawn_seeded(self, _rng, seeded[i])
+		else:
+			car.spawn(self, _rng)
 
 func road_line() -> float:
 	return -HALF + _rng.randi_range(0, 4) * CELL
