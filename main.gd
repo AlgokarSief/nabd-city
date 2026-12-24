@@ -11,12 +11,14 @@ var hud: HUD
 var mission: Mission
 var sfx: Sfx
 var traffic: Traffic
+var snow_fx: GPUParticles3D
 var peds: Pedestrians
 var demo: Demo
 
 func _ready() -> void:
 	_setup_input()
 	_setup_environment()
+	_setup_snow()
 
 	sfx = Sfx.new()
 	sfx.name = "Sfx"
@@ -77,6 +79,37 @@ func _demo_mode() -> bool:
 
 var _interact_down := false
 
+func _setup_snow() -> void:
+	var snow := GPUParticles3D.new()
+	snow.name = "Snow"
+	snow.amount = 2400
+	snow.lifetime = 9.0
+	snow.preprocess = 4.0
+	snow.visibility_aabb = AABB(Vector3(-45, -6, -45), Vector3(90, 40, 90))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(34, 5, 34)
+	pm.direction = Vector3(0.16, -1.0, 0.05)
+	pm.spread = 10.0
+	pm.initial_velocity_min = 1.4
+	pm.initial_velocity_max = 3.0
+	pm.gravity = Vector3(0.3, -2.4, 0.0)
+	pm.scale_min = 0.55
+	pm.scale_max = 1.3
+	snow.process_material = pm
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.10, 0.10)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(1.0, 1.0, 1.0, 0.92)
+	quad.material = mat
+	snow.draw_pass_1 = quad
+	snow.position = Vector3(0, 14, 0)
+	add_child(snow)
+	snow_fx = snow
+
 func _process(_delta: float) -> void:
 	var near := _player_near_car()
 	var down := Input.is_action_pressed("interact")
@@ -88,6 +121,8 @@ func _process(_delta: float) -> void:
 		elif near:
 			_enter_car()
 
+	if snow_fx and cam:
+		snow_fx.global_position = Vector3(cam.global_position.x, cam.global_position.y + 12.0, cam.global_position.z)
 	hud.set_speed(car.speed_kph, player.in_car)
 	if player.in_car:
 		hud.set_prompt("E  للخروج من العربية")
@@ -150,13 +185,14 @@ func _setup_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color(0.16, 0.32, 0.62)
-	sm.sky_horizon_color = Color(0.92, 0.74, 0.53)
+	sm.sky_top_color = Color(0.38, 0.45, 0.56)
+	sm.sky_horizon_color = Color(0.80, 0.82, 0.86)
 	sm.sky_curve = 0.13
-	sm.ground_bottom_color = Color(0.13, 0.12, 0.11)
-	sm.ground_horizon_color = Color(0.66, 0.56, 0.46)
+	sm.ground_bottom_color = Color(0.55, 0.57, 0.60)
+	sm.ground_horizon_color = Color(0.72, 0.74, 0.78)
 	sm.sun_angle_max = 10.0
 	sm.sun_curve = 0.07
+	sky.sky_material = sm
 	sky.sky_material = sm
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -176,9 +212,9 @@ func _setup_environment() -> void:
 	env.glow_bloom = 0.06
 	env.glow_hdr_threshold = 1.1
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.80, 0.72, 0.60)
+	env.fog_light_color = Color(0.78, 0.81, 0.86)
 	env.fog_light_energy = 0.9
-	env.fog_density = 0.0035
+	env.fog_density = 0.0085
 	env.fog_sky_affect = 0.25
 	env.fog_aerial_perspective = 0.4
 	env.adjustment_enabled = true
@@ -190,8 +226,8 @@ func _setup_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-23, 132, 0)
-	sun.light_color = Color(1.0, 0.86, 0.68)
-	sun.light_energy = 1.6
+	sun.light_color = Color(0.88, 0.91, 0.98)
+	sun.light_energy = 0.95
 	sun.light_angular_distance = 0.7
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
