@@ -16,6 +16,9 @@ This is a slice, not a GTA clone: one city district, one car, one delivery loop.
 - **City**: generated at runtime from primitives — 16 blocks, roads with lane markings,
   raised sidewalks, ~50 buildings with a procedural window shader, street lamps, trees,
   benches, parked cars, and a distant skyline. ~190 m across.
+- **Traffic**: ten AI cars drive the grid, turn at junctions and slow down for you.
+- **People**: two dozen pedestrians walk the block perimeters.
+- **Minimap**: bottom-left, drawn live — roads, blocks, the beacon and your arrow.
 - **Delivery loop**: a golden marker with a light beam appears somewhere in the city,
   a countdown runs, and you earn money for reaching it. A new order follows.
 - **HUD** in Arabic (Cairo font, SIL OFL), with money, objective, distance, speed and prompts.
@@ -24,7 +27,8 @@ This is a slice, not a GTA clone: one city district, one car, one delivery loop.
 
 ## What is not in it
 
-- No pedestrians, traffic AI, police, damage, weapons, or missions beyond the delivery loop.
+- No police, damage or weapons, and only the one delivery mission loop.
+- Traffic is simple: cars follow the road grid and yield to you, they do not chase or park.
 - No save/load, no menus or settings screen, no gamepad mapping (keyboard + mouse only).
 - Character and car are built from boxes and cylinders. They read clearly but they are not
   modelled art. Proper models can drop in later without touching the gameplay scripts.
@@ -57,17 +61,20 @@ has no Vulkan, start Godot with `--rendering-method gl_compatibility` for a ligh
 ```
 project.godot            settings, input actions are created in code (scripts/main.gd)
 scenes/main.tscn         one node: the world is assembled by main.gd
-scripts/main.gd          lighting, input map, wiring, enter/exit car
-scripts/city.gd          procedural city generator + spawn points + road points
-scripts/player.gd        third-person controller and character model
-scripts/car.gd           VehicleBody3D car, tuning and lights
-scripts/camera_rig.gd    one camera for both modes (orbit on foot, chase in car)
-scripts/mission.gd       delivery marker, timer, money
-scripts/hud.gd           Arabic HUD
-scripts/sfx.gd           runtime-synthesised audio
-scripts/demo.gd          scripted playthrough used only to record the showcase video
-shaders/building.gdshader  world-space window grid, one material per building
-assets/fonts/Cairo-Regular.ttf  SIL Open Font License 1.1 (see OFL.txt)
+main.gd                  lighting, input map, wiring, enter/exit car
+city.gd                  procedural city generator + spawn points + road points
+player.gd                third-person controller and character model
+car.gd                   VehicleBody3D car, tuning and lights
+camera_rig.gd            one camera for both modes (orbit on foot, chase in car)
+mission.gd               delivery marker, timer, money
+hud.gd                   Arabic HUD
+minimap.gd               live city map drawn in the HUD
+traffic.gd, traffic_car.gd  AI cars on the road grid
+pedestrians.gd           people walking the sidewalks
+sfx.gd                   runtime-synthesised audio
+demo.gd                  scripted playthrough used only to record the showcase video
+building.gdshader        world-space window grid, one material per building
+Cairo-Regular.ttf        SIL Open Font License 1.1 (see OFL-font.txt)
 ```
 
 ## Licences
