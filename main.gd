@@ -12,6 +12,10 @@ var mission: Mission
 var sfx: Sfx
 var traffic: Traffic
 var snow_fx: GPUParticles3D
+var cars: Array[Car] = []
+var shops: Shops
+var animals: Animals
+var weapon: Weapon
 var peds: Pedestrians
 var demo: Demo
 
@@ -29,6 +33,17 @@ func _ready() -> void:
 	add_child(city)
 	city.build(SEED)
 
+	shops = Shops.new()
+	shops.name = "Shops"
+	add_child(shops)
+	shops.setup(city)
+
+	animals = Animals.new()
+	animals.name = "Animals"
+	add_child(animals)
+	animals.setup(16)
+	animals.seed_near([Vector3(-9.6, 0.16, 2.0), Vector3(-9.0, 0.16, -12.0), Vector3(9.4, 0.16, -26.0), Vector3(-9.8, 0.16, -40.0)])
+
 	traffic = Traffic.new()
 	traffic.name = "Traffic"
 	add_child(traffic)
@@ -38,12 +53,21 @@ func _ready() -> void:
 	peds.name = "Pedestrians"
 	add_child(peds)
 	peds.setup(24)
+	peds.seed_near(Vector3(-9.5, 0.16, -6.0), 4)
 
 	car = Car.new()
 	car.name = "Car"
 	add_child(car)
 	car.sfx = sfx
 	car.global_transform = city.car_transform
+	cars.append(car)
+	for spot in city.extra_car_spots():
+		var extra := Car.new()
+		extra.name = "Car2"
+		add_child(extra)
+		extra.global_transform = Transform3D(Basis(Vector3.UP, spot["yaw"]), spot["pos"])
+		extra.set_paint(spot["color"])
+		cars.append(extra)
 
 	player = Player.new()
 	player.name = "Player"
@@ -56,6 +80,12 @@ func _ready() -> void:
 	add_child(cam)
 	cam.setup(player, car, city)
 	cam.enter_foot(true)
+
+	weapon = Weapon.new()
+	weapon.name = "Weapon"
+	add_child(weapon)
+	weapon.setup(player, sfx)
+	weapon.peds = peds
 
 	hud = HUD.new()
 	hud.name = "HUD"
@@ -111,33 +141,76 @@ func _setup_snow() -> void:
 	snow_fx = snow
 
 func _process(_delta: float) -> void:
-	var near := _player_near_car()
+	var near := _nearest_car()
 	var down := Input.is_action_pressed("interact")
 	var pressed := down and not _interact_down
 	_interact_down = down
+	var stolen := _nearest_traffic_car()
 	if pressed:
 		if player.in_car:
 			_exit_car()
 		elif near:
-			_enter_car()
+			_enter_car(near)
+		elif stolen:
+			_steal_traffic(stolen)
 
 	if snow_fx and cam:
 		snow_fx.global_position = Vector3(cam.global_position.x, cam.global_position.y + 12.0, cam.global_position.z)
 	hud.update_district(player.global_position if not player.in_car else car.global_position)
 	hud.set_speed(car.speed_kph, player.in_car)
+	if Input.is_action_pressed("fire") and not player.in_car:
+		weapon.try_fire(cam)
 	if player.in_car:
 		hud.set_prompt("E  للخروج من العربية")
 	elif near:
 		hud.set_prompt("E  اركب العربية")
+	elif stolen:
+		hud.set_prompt("E  اركب العربية دي")
 	else:
 		hud.set_prompt("")
 
-func _player_near_car() -> bool:
-	if player.in_car:
-		return false
-	return player.global_position.distance_to(car.global_position) < 4.2
+func _nearest_traffic_car() -> TrafficCar:
+	if player.in_car or traffic == null:
+		return null
+	var best: TrafficCar = null
+	var best_d := 5.0
+	for tc in traffic.cars:
+		var d := player.global_position.distance_to(tc.global_position)
+		if d < best_d:
+			best_d = d
+			best = tc
+	return best
 
-func _enter_car() -> void:
+func _steal_traffic(tc: TrafficCar) -> void:
+	var t := tc.global_transform
+	var col := tc.body_color
+	traffic.cars.erase(tc)
+	tc.queue_free()
+	var stolen := Car.new()
+	stolen.name = "StolenCar"
+	add_child(stolen)
+	stolen.global_transform = t
+	stolen.set_paint(col)
+	cars.append(stolen)
+	hud.flash("عربية تانية", 1.2)
+	_enter_car(stolen)
+
+func _nearest_car() -> Car:
+	if player.in_car:
+		return null
+	var best: Car = null
+	var best_d := 4.6
+	for c in cars:
+		var d := player.global_position.distance_to(c.global_position)
+		if d < best_d:
+			best_d = d
+			best = c
+	return best
+
+func _enter_car(target: Car) -> void:
+	car = target
+	mission.car = target
+	cam.car = target
 	player.enter_car()
 	car.set_driver(true)
 	cam.enter_car()
@@ -171,6 +244,12 @@ func _setup_input() -> void:
 	_bind("handbrake", [KEY_SPACE])
 	_bind("reset_vehicle", [KEY_R])
 	_bind("horn", [KEY_H])
+	_bind("fire", [KEY_F])
+	if not InputMap.has_action("fire"):
+		InputMap.add_action("fire")
+	var mb := InputEventMouseButton.new()
+	mb.button_index = MOUSE_BUTTON_LEFT
+	InputMap.action_add_event("fire", mb)
 
 func _bind(action: String, keys: Array) -> void:
 	if not InputMap.has_action(action):
