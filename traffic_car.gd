@@ -24,6 +24,16 @@ func spawn(owner: Traffic, rng: RandomNumberGenerator) -> void:
 	_build(rng)
 	_apply()
 
+func spawn_seeded(owner: Traffic, rng: RandomNumberGenerator, cfg: Dictionary) -> void:
+	axis = int(cfg["axis"])
+	line = float(cfg["line"])
+	dir = float(cfg["dir"])
+	coord = float(cfg["coord"])
+	speed = rng.randf_range(9.5, 12.5)
+	_to_next = 10.0 + rng.randf() * 24.0
+	_build(rng)
+	_apply()
+
 func _mat(c: Color, rough: float, metal: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
