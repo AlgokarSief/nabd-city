@@ -361,16 +361,16 @@ func _relax_fingers() -> void:
 	elif mode.ends_with("z"):
 		ax = Vector3(0, 0, 1)
 	var sgn := -1.0 if mode.begins_with("local") else 1.0
-	var a2 := float(OS.get_environment("FC2")) if OS.get_environment("FC2") != "" else 1.80
-	var a3 := float(OS.get_environment("FC3")) if OS.get_environment("FC3") != "" else 1.90
-	var a4 := float(OS.get_environment("FC4")) if OS.get_environment("FC4") != "" else 1.30
+	var a2 := float(OS.get_environment("FC2")) if OS.get_environment("FC2") != "" else 0.40
+	var a3 := float(OS.get_environment("FC3")) if OS.get_environment("FC3") != "" else 0.50
+	var a4 := float(OS.get_environment("FC4")) if OS.get_environment("FC4") != "" else 0.38
 	for side in ["L", "R"]:
 		for f in ["Index", "Middle", "Ring", "Pinky"]:
 			_curl("%s2.%s" % [f, side], ax, a2 * sgn)
 			_curl("%s3.%s" % [f, side], ax, a3 * sgn)
 			_curl("%s4.%s" % [f, side], ax, a4 * sgn)
-		var tb := float(OS.get_environment("TB")) if OS.get_environment("TB") != "" else 2.2
-		var ty := float(OS.get_environment("TY")) if OS.get_environment("TY") != "" else -0.7
+		var tb := float(OS.get_environment("TB")) if OS.get_environment("TB") != "" else 1.1
+		var ty := float(OS.get_environment("TY")) if OS.get_environment("TY") != "" else -0.45
 		_curl("Thumb2." + side, ax, a2 * 0.4 * tb * sgn)
 		_curl("Thumb3." + side, ax, a2 * 0.4 * tb * sgn)
 		_curl("Thumb2." + side, Vector3(0, 1, 0), ty * sgn)
@@ -396,34 +396,103 @@ func _reset_pose() -> void:
 	for i in _def_pose:
 		sk.set_bone_pose_rotation(int(i), _def_pose[i])
 
+
+func _grip(a: float) -> void:
+	for side in ["L", "R"]:
+		for f in ["Index", "Middle", "Ring", "Pinky"]:
+			_curl("%s2.%s" % [f, side], Vector3(0, 0, 1), -a)
+			_curl("%s3.%s" % [f, side], Vector3(0, 0, 1), -a * 1.25)
+			_curl("%s4.%s" % [f, side], Vector3(0, 0, 1), -a * 0.9)
+		_curl("Thumb2." + side, Vector3(0, 0, 1), -a * 0.7)
+		_curl("Thumb3." + side, Vector3(0, 0, 1), -a * 0.7)
+
+var carrying := false
+var _idle_t := 0.0
+
+## arms forward with bent elbows, holding a parcel against the chest
+func set_carry(on: bool) -> void:
+	carrying = on
+
 func animate(delta: float, speed: float, sprinting: bool) -> void:
 	_reset_pose()
 	_rest_pose()
 	var amp: float = clampf(speed / 4.2, 0.0, 1.0)
-	_phase = fmod(_phase + delta * (1.4 + speed * 0.85), TAU)
+	var stride: float = 1.35 + speed * 0.80
+	_phase = fmod(_phase + delta * stride, TAU)
+	_idle_t += delta
 	var sw: float = sin(_phase)
-	var leg_amp: float = lerpf(0.30, 0.62, amp)
+	var cw: float = cos(_phase)
+
+	# --- legs -----------------------------------------------------------
+	var leg_amp: float = lerpf(0.26, 0.60, amp)
 	if sprinting:
-		leg_amp *= 1.12
-	var knee_l: float = maxf(0.0, -sw) * leg_amp * 2.0
-	var knee_r: float = maxf(0.0, sw) * leg_amp * 2.0
+		leg_amp *= 1.40
+	var knee_mul: float = 2.0 if not sprinting else 2.7
+	var knee_l: float = maxf(0.0, -sw) * leg_amp * knee_mul
+	var knee_r: float = maxf(0.0, sw) * leg_amp * knee_mul
 	_rot("UpperLeg.L", Vector3(1, 0, 0), -leg_amp * sw)
 	_rot("UpperLeg.R", Vector3(1, 0, 0), leg_amp * sw)
 	_rot("LowerLeg.L", Vector3(1, 0, 0), -knee_l)
 	_rot("LowerLeg.R", Vector3(1, 0, 0), -knee_r)
-	_rot("Foot.L", Vector3(1, 0, 0), knee_l * 0.30 - leg_amp * sw * 0.25)
-	_rot("Foot.R", Vector3(1, 0, 0), knee_r * 0.30 + leg_amp * sw * 0.25)
-	var arm_amp: float = leg_amp * 0.75
-	_rot("UpperArm.L", Vector3(1, 0, 0), arm_amp * sw)
-	_rot("UpperArm.R", Vector3(1, 0, 0), -arm_amp * sw)
-	_rot("LowerArm.L", Vector3(1, 0, 0), -0.20 - maxf(0.0, sw) * (0.35 + amp * 0.55))
-	_rot("LowerArm.R", Vector3(1, 0, 0), -0.20 - maxf(0.0, -sw) * (0.35 + amp * 0.55))
-	_rot("Hips", Vector3(1, 0, 0), amp * 0.06)
-	_rot("Chest", Vector3(0, 1, 0), sw * amp * 0.10)
+	# heel strike then toe-off
+	_rot("Foot.L", Vector3(1, 0, 0), knee_l * 0.35 - leg_amp * sw * 0.35)
+	_rot("Foot.R", Vector3(1, 0, 0), knee_r * 0.35 + leg_amp * sw * 0.35)
+
+	# --- hips: twist against the shoulders, side sway with the step ------
+	_rot("Hips", Vector3(0, 1, 0), -sw * amp * 0.14)
+	_rot("Hips", Vector3(0, 0, 1), cw * amp * 0.055)
+	_rot("Hips", Vector3(1, 0, 0), amp * 0.05)
+	_rot("Chest", Vector3(0, 1, 0), sw * amp * 0.16)
+	_rot("Chest", Vector3(1, 0, 0), -(0.02 + amp * 0.045 + (0.11 if sprinting else 0.0)))
+	_rot("Head", Vector3(0, 1, 0), -sw * amp * 0.05)
+
+	# --- arms -----------------------------------------------------------
+	var arm_amp: float = leg_amp * (0.85 if not sprinting else 1.15)
+	if carrying:
+		_rot("UpperArm.L", Vector3(1, 0, 0), -0.20 + sw * 0.03)
+		_rot("UpperArm.R", Vector3(1, 0, 0), -0.20 - sw * 0.03)
+		_rot("UpperArm.L", Vector3(0, 1, 0), -0.42)
+		_rot("UpperArm.R", Vector3(0, 1, 0), 0.42)
+		_rot("LowerArm.L", Vector3(1, 0, 0), -0.62)
+		_rot("LowerArm.R", Vector3(1, 0, 0), -0.62)
+		# palms turn in against the parcel, fingers close round its sides
+		var tw := float(OS.get_environment("CT")) if OS.get_environment("CT") != "" else 0.85
+		_curl("LowerArm.L", Vector3(0, 1, 0), tw)
+		_curl("LowerArm.R", Vector3(0, 1, 0), -tw)
+		var g2 := float(OS.get_environment("CG")) if OS.get_environment("CG") != "" else 0.50
+		_grip(g2)
+		# weight of the parcel: lean back a touch, and keep the box level
+		_rot("Chest", Vector3(1, 0, 0), 0.05)
+		_rot("Head", Vector3(1, 0, 0), -0.04)
+	else:
+		_rot("UpperArm.L", Vector3(1, 0, 0), arm_amp * sw)
+		_rot("UpperArm.R", Vector3(1, 0, 0), -arm_amp * sw)
+		var elbow: float = 0.10 + amp * 0.12 + (1.05 if sprinting else 0.0)
+		# a swinging arm straightens as it comes forward so the hand stays at
+		# chest height instead of rising to the face
+		var drop: float = 0.50 if sprinting else 0.0
+		_rot("LowerArm.L", Vector3(1, 0, 0), -elbow - maxf(0.0, sw) * (0.10 + amp * 0.22) + maxf(0.0, -sw) * drop)
+		_rot("LowerArm.R", Vector3(1, 0, 0), -elbow - maxf(0.0, -sw) * (0.10 + amp * 0.22) + maxf(0.0, sw) * drop)
+		if sprinting:
+			_grip(0.62)
+
+	# --- idle: breathing and a small weight shift -----------------------
+	if amp < 0.08:
+		var br: float = sin(_idle_t * 1.6)
+		_rot("Chest", Vector3(1, 0, 0), -0.02 + br * 0.018)
+		_rot("Chest", Vector3(0, 0, 1), br * 0.012)
+		_rot("Hips", Vector3(0, 0, 1), sin(_idle_t * 0.8) * 0.02)
+		_rot("UpperArm.L", Vector3(0, 0, 1), -0.03 + br * 0.02)
+		_rot("UpperArm.R", Vector3(0, 0, 1), 0.03 - br * 0.02)
+		_rot("Head", Vector3(0, 1, 0), sin(_idle_t * 0.45) * 0.10)
+		_rot("Head", Vector3(1, 0, 0), br * 0.02)
+
+	# --- vertical bob ---------------------------------------------------
 	if _armature != null:
-		_armature.position.y = _base_y + absf(cos(_phase)) * 0.022 * amp
+		var bob: float = absf(cw) * (0.026 if not sprinting else 0.085) * amp
+		_armature.position.y = _base_y + bob + (0.006 * sin(_idle_t * 1.6) if amp < 0.08 else 0.0)
 	if OS.get_environment("MCDBG") != "" and Engine.get_process_frames() % 60 == 0:
-		print("curl hits=", _curl_hits, " miss=", _curl_miss, " mode=", OS.get_environment("FINGER_MODE"))
+		print("curl hits=", _curl_hits, " miss=", _curl_miss)
 
 
 func _reset_for_debug() -> void:
