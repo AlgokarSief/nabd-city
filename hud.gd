@@ -138,6 +138,19 @@ func _ready() -> void:
 	tw.tween_interval(9.0)
 	tw.tween_property(_hint, "modulate:a", 0.0, 2.0)
 
+	# build marker so a player can tell which exe is running
+	var tag := _label(16, DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	tag.anchor_left = 1.0
+	tag.anchor_right = 1.0
+	tag.anchor_top = 1.0
+	tag.anchor_bottom = 1.0
+	tag.offset_left = -300
+	tag.offset_right = -24
+	tag.offset_top = -40
+	tag.offset_bottom = -12
+	tag.text = "v0.3 anim"
+	add_child(tag)
+
 func attach(c: Car, p: Player, zones: Array = []) -> void:
 	_zones = zones
 	_minimap.setup(c, p, null, zones)

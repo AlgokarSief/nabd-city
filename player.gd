@@ -65,6 +65,59 @@ func _build_model() -> void:
 func set_sfx(sfx: Sfx) -> void:
 	_sfx = sfx
 
+## animated version: crouch and swing in, then hide the body
+var _enter_t := 0.0
+var _enter_seat := Vector3.ZERO
+var _enter_dur := 0.75
+var _exit_t := 0.0
+var _exit_spot := Vector3.ZERO
+var _exit_dur := 0.55
+
+func begin_enter(seat: Vector3) -> void:
+	in_car = true
+	active = false
+	velocity = Vector3.ZERO
+	_enter_seat = seat
+	_enter_t = 0.0001
+	_model.visible = true
+	set_collision_layer_value(1, false)
+	set_collision_mask_value(1, false)
+	_char.animate_action(0.0, "get_in")
+
+func begin_exit(spot: Vector3, forward: Vector3) -> void:
+	in_car = false
+	active = false
+	velocity = Vector3.ZERO
+	_exit_spot = spot
+	_exit_t = 0.0001
+	_model.visible = true
+	set_collision_layer_value(1, false)
+	set_collision_mask_value(1, false)
+	var f := Vector3(forward.x, 0, forward.z).normalized()
+	if f.length() > 0.1:
+		_face_yaw = atan2(f.x, f.z)
+		_model.rotation.y = _face_yaw
+	_char.animate_action(0.0, "get_out")
+
+func _run_car_anim(delta: float) -> void:
+	if _enter_t > 0.0:
+		_enter_t = minf(1.0, _enter_t + delta / _enter_dur)
+		_char.animate_action(_enter_t, "get_in")
+		global_position = global_position.lerp(_enter_seat, 1.0 - exp(-7.0 * delta))
+		if _enter_t >= 1.0:
+			_enter_t = 0.0
+			_model.visible = false
+	elif _exit_t > 0.0:
+		_exit_t = minf(1.0, _exit_t + delta / _exit_dur)
+		_char.animate_action(_exit_t, "get_out")
+		global_position = global_position.lerp(_exit_spot, 1.0 - exp(-8.0 * delta))
+		if _exit_t >= 1.0:
+			_exit_t = 0.0
+			active = true
+			set_collision_layer_value(1, true)
+			set_collision_mask_value(1, true)
+			_char.animate(0.0, 0.0, false)
+
 func enter_car() -> void:
 	in_car = true
 	active = false
@@ -87,6 +140,7 @@ func exit_car(pos: Vector3, forward: Vector3) -> void:
 	velocity = Vector3.ZERO
 
 func _physics_process(delta: float) -> void:
+	_run_car_anim(delta)
 	if in_car:
 		return
 

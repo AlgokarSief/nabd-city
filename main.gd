@@ -2,7 +2,7 @@ extends Node3D
 ## Wires the slice together: lighting, input, city, player, car, camera, HUD, mission.
 
 const SEED := 20261224
-const BUILD_TAG := "anim-v0.2-openhand"
+const BUILD_TAG := "anim-v0.3-openhand"
 
 var city: City
 var player: Player
@@ -213,7 +213,13 @@ func _enter_car(target: Car) -> void:
 	car = target
 	mission.car = target
 	cam.car = target
-	player.enter_car()
+	var ct := car.global_transform
+	var door := ct.origin + ct.basis.x * 1.35 + Vector3.UP * 0.05
+	var ground := city.ground_height_at(door)
+	door.y = ground + 0.05
+	player.global_position = door
+	player._face_yaw = atan2(-ct.basis.x.x, -ct.basis.x.z)
+	player.begin_enter(ct.origin + Vector3.UP * 0.62)
 	car.set_driver(true)
 	cam.enter_car()
 	mission.on_enter_car()
@@ -226,7 +232,8 @@ func _exit_car() -> void:
 	var spot := t.origin + t.basis.x * (2.0 * side) + Vector3.UP * 0.2
 	var ground := city.ground_height_at(spot)
 	spot.y = ground + 0.05
-	player.exit_car(spot, t.basis.z)
+	player.global_position = car.global_position + Vector3.UP * 0.55
+	player.begin_exit(spot, t.basis.z)
 	cam.enter_foot()
 
 func _unhandled_input(event: InputEvent) -> void:

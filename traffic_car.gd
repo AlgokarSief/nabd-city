@@ -10,6 +10,7 @@ var line := 0.0        # the road line it drives on
 var dir := 1.0
 var coord := 0.0
 var speed := 11.0
+var parked := false
 var body_color := Color(0.72, 0.16, 0.15)
 var _to_next := 20.0
 var _lane := 3.0
@@ -115,6 +116,8 @@ func _apply() -> void:
 		rotation.y = PI * 0.5 if dir > 0.0 else -PI * 0.5
 
 func _physics_process(delta: float) -> void:
+	if parked:
+		return
 	var travel := Vector3(0, 0, dir) if axis == 0 else Vector3(dir, 0, 0)
 	var want := speed
 	var owner_node := get_parent() as Traffic

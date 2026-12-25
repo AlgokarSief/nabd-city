@@ -108,7 +108,6 @@ var _visual: Node3D
 
 func _build_body() -> void:
 	_visual = Node3D.new()
-	_visual.rotation.y = PI
 	add_child(_visual)
 	var paint := _mat(paint_color, 0.22, 0.62)
 	var glass := _mat(Color(0.06, 0.09, 0.12), 0.08, 0.5)
@@ -142,7 +141,6 @@ func _build_body() -> void:
 	for s in [-1.0, 1.0]:
 		var spot := SpotLight3D.new()
 		spot.position = Vector3(0.60 * s, 0.70, -2.10)
-		spot.rotation.y = PI
 		spot.light_color = Color(1.0, 0.95, 0.82)
 		spot.light_energy = 2.2
 		spot.spot_range = 42.0

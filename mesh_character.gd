@@ -413,6 +413,29 @@ var _idle_t := 0.0
 func set_carry(on: bool) -> void:
 	carrying = on
 
+## one-shot body action for getting in or out of a car; t runs 0..1
+func animate_action(t: float, kind: String) -> void:
+	_reset_pose()
+	_rest_pose()
+	var p: float = clampf(t, 0.0, 1.0)
+	var e: float = sin(p * PI)
+	if kind == "get_out":
+		e = sin((1.0 - p) * PI)
+	var lift := 0.9 * e
+	_rot("UpperLeg.R", Vector3(1, 0, 0), -lift)
+	_rot("LowerLeg.R", Vector3(1, 0, 0), -1.55 * e)
+	_rot("UpperLeg.L", Vector3(1, 0, 0), 0.22 * e)
+	_rot("LowerLeg.L", Vector3(1, 0, 0), -0.65 * e)
+	_rot("Chest", Vector3(1, 0, 0), -0.52 * e)
+	_rot("Head", Vector3(1, 0, 0), 0.34 * e)
+	_rot("UpperArm.L", Vector3(1, 0, 0), -0.95 * e)
+	_rot("LowerArm.L", Vector3(1, 0, 0), -0.55 * e)
+	_rot("UpperArm.R", Vector3(1, 0, 0), -0.30 * e)
+	_rot("LowerArm.R", Vector3(1, 0, 0), -0.35 * e)
+	_grip(0.35)
+	if _armature != null:
+		_armature.position.y = _base_y - 0.20 * e
+
 func animate(delta: float, speed: float, sprinting: bool) -> void:
 	_reset_pose()
 	_rest_pose()

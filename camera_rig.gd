@@ -37,6 +37,13 @@ func enter_foot(snap := false) -> void:
 func enter_car() -> void:
 	mode = Mode.CAR
 	orbit = 0.0
+	# start already behind the car: no swing round from wherever the camera was
+	if car:
+		var f: Vector3 = -car.global_transform.basis.z
+		f.y = 0.0
+		if f.length() > 0.05:
+			_car_heading = f.normalized()
+	_inited = false
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
