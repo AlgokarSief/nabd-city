@@ -110,7 +110,7 @@ func _clip_against_world(from: Vector3, to: Vector3, excl: Array[RID]) -> Vector
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(from, to)
 	q.exclude = excl
-	q.collision_mask = 1
+	q.collision_mask = 3  # world + camera occluders (trees)
 	var hit := space.intersect_ray(q)
 	if hit.is_empty():
 		return to
