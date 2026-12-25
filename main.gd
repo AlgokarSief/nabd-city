@@ -294,7 +294,9 @@ func _setup_environment() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.78, 0.81, 0.86)
 	env.fog_light_energy = 0.9
-	env.fog_density = 0.0085
+	# thin haze only: at 0.0085 anything past ~150 m was fogged out and the city
+	# looked like it was materialising as you drove at it
+	env.fog_density = 0.0085 if OS.get_environment("OLD_FOG") != "" else 0.0024
 	env.fog_sky_affect = 0.25
 	env.fog_aerial_perspective = 0.4
 	env.adjustment_enabled = true
@@ -311,7 +313,7 @@ func _setup_environment() -> void:
 	sun.light_angular_distance = 0.7
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = 190.0
+	sun.directional_shadow_max_distance = 340.0
 	sun.directional_shadow_blend_splits = true
 	sun.shadow_bias = 0.04
 	add_child(sun)
