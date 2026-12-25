@@ -329,6 +329,23 @@ func _add_lamp(p: Vector3, with_light: bool) -> void:
 		light.shadow_enabled = false
 		add_child(light)
 
+
+## invisible collider on layer 2 only: the chase camera's clip ray sees it so the
+## camera never ends up inside a canopy, while the player and car (layer 1) pass through
+func _add_camera_occluder(pos: Vector3, radius: float, height: float) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = 2
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = radius
+	shape.height = height
+	cs.shape = shape
+	cs.position = Vector3(0, height * 0.5, 0)
+	body.add_child(cs)
+	body.position = pos
+	add_child(body)
+
 func _add_tree(p: Vector3) -> void:
 	var trunk := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
@@ -349,6 +366,8 @@ func _add_tree(p: Vector3) -> void:
 		leaf.material_override = _foliage
 		leaf.position = p + Vector3(rng.randf_range(-0.7, 0.7), 2.6 + k * 0.55, rng.randf_range(-0.7, 0.7))
 		add_child(leaf)
+
+	_add_camera_occluder(p, 1.5, 4.6)
 
 func _add_bench(p: Vector3) -> void:
 	var seat := MeshInstance3D.new()
@@ -554,6 +573,8 @@ func _add_christmas_tree(pos: Vector3) -> void:
 	star.material_override = gold
 	star.position = Vector3(0, 8.4, 0)
 	root.add_child(star)
+
+	_add_camera_occluder(pos, 2.4, 8.0)
 
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.86, 0.55)
