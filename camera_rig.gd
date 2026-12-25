@@ -12,6 +12,8 @@ var yaw := 0.0
 var pitch := -0.22
 var orbit := 0.0
 
+var _car_heading := Vector3.FORWARD
+
 var _pos := Vector3.ZERO
 var _look := Vector3.ZERO
 var _inited := false
@@ -57,19 +59,26 @@ func _process(delta: float) -> void:
 		stiff = 9.0
 		fov = lerpf(fov, 72.0, 1.0 - exp(-4.0 * delta))
 	else:
-		var flat: Vector3 = car.global_transform.basis.z
-		flat.y = 0.0
-		if flat.length() < 0.05:
-			flat = Vector3.FORWARD
-		flat = flat.normalized()
-		pivot = car.global_position + Vector3.UP * 1.15
+		var fwd: Vector3 = -car.global_transform.basis.z
+		fwd.y = 0.0
+		if fwd.length() < 0.05:
+			fwd = Vector3.FORWARD
+		fwd = fwd.normalized()
+		_car_heading = _car_heading.lerp(fwd, 1.0 - exp(-7.0 * delta))
+		if _car_heading.length() < 0.05:
+			_car_heading = fwd
+		_car_heading = _car_heading.normalized()
+		var spd := clampf(absf(car.speed_kph), 0.0, 170.0)
 		orbit = lerpf(orbit, 0.0, 1.0 - exp(-1.6 * delta))
-		var offset: Vector3 = -flat * 7.6 + Vector3.UP * 3.0
+		var dist := 8.6 + spd * 0.016
+		var height := 3.6 + spd * 0.007
+		pivot = car.global_position + Vector3.UP * 1.25
+		var offset: Vector3 = -_car_heading * dist + Vector3.UP * height
 		offset = Basis(Vector3.UP, orbit) * offset
 		desired = car.global_position + offset
-		look = car.global_position + Vector3.UP * 1.05 + flat * 5.0
-		stiff = 6.5
-		fov = lerpf(fov, 74.0 + clampf(car.speed_kph * 0.16, 0.0, 14.0), 1.0 - exp(-3.0 * delta))
+		look = car.global_position + Vector3.UP * 1.5 + _car_heading * 7.5
+		stiff = 7.5
+		fov = lerpf(fov, 72.0 + clampf(spd * 0.12, 0.0, 12.0), 1.0 - exp(-3.0 * delta))
 
 	var excl: Array[RID] = []
 	if mode == Mode.FOOT and player:
@@ -82,6 +91,8 @@ func _process(delta: float) -> void:
 		# squeezed by a wall: rise over it instead of sitting inside geometry
 		clipped.y += (3.2 - cam_dist) * 0.9
 	desired = clipped
+	if mode == Mode.CAR and car and desired.y < car.global_position.y + 2.4:
+		desired.y = car.global_position.y + 2.4
 
 	if not _inited:
 		_pos = desired
