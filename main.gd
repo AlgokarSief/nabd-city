@@ -2,6 +2,7 @@ extends Node3D
 ## Wires the slice together: lighting, input, city, player, car, camera, HUD, mission.
 
 const SEED := 20261224
+const BUILD_TAG := "anim-v0.2-openhand"
 
 var city: City
 var player: Player
@@ -20,6 +21,7 @@ var peds: Pedestrians
 var demo: Demo
 
 func _ready() -> void:
+	print("NABD BUILD ", BUILD_TAG)
 	_setup_input()
 	_setup_environment()
 	_setup_snow()
