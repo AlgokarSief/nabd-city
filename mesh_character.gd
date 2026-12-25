@@ -231,7 +231,7 @@ func _baggify(n: Node) -> void:
 				mname = String(mat.resource_name)
 			var wide := 1.0
 			if part == "Legs":
-				wide = 1.10
+				wide = 1.08
 			elif part == "Body" and mname == "Purple":
 				wide = 1.06
 			if wide != 1.0:
@@ -252,12 +252,11 @@ func _baggify(n: Node) -> void:
 						f = lerpf(1.01, wide, clampf((p.y - ymin) / span * 3.0, 0.0, 1.0))
 					v[i] = Vector3(p.x * f, p.y, p.z * f)
 				if part == "Body":
-					# longer hem and mid-bicep sleeves
+					# longer hem only: leave the sleeve tube alone so the tee
+					# keeps its shoulders and mid-bicep sleeves
 					for i in v.size():
 						var p := v[i]
 						if p.y - ymin < 0.03:
-							v[i] = Vector3(p.x, p.y - 0.07, p.z)
-						elif abs(p.x) > xmax * 0.72:
 							v[i] = Vector3(p.x, p.y - 0.05, p.z)
 				arr[Mesh.ARRAY_VERTEX] = v
 				changed = true
