@@ -40,6 +40,8 @@ func _process(delta: float) -> void:
 		return
 	if beat == "car":
 		_beat_car_steal(delta)
+	if beat == "char":
+		_beat_char(delta)
 		return
 	match _stage:
 		0:
@@ -229,10 +231,30 @@ func _beat_car_steal(_delta: float) -> void:
 		# pull onto the open road facing down the street so the chase cam has room
 		_beat_car.global_position += Vector3(6.5, 0, 0)
 		_beat_car.rotation.y = 0.0
-		_beat_car.linear_velocity = Vector3.ZERO
 	if t > 2.2:
 		Input.action_press("move_forward")
 	if t > 3.2 and t < 4.6:
 		Input.action_press("move_left")
 	else:
 		Input.action_release("move_left")
+
+
+func _beat_char(_delta: float) -> void:
+	cam.yaw = PI
+	cam.pitch = -0.02
+	var w = main.get("weapon")
+	if w != null and w.get("_gun") != null:
+		w._gun.visible = false
+		w.set_process(false)
+	if t < 3.0:
+		player.active = false
+	elif t < 7.0:
+		player.active = true
+		Input.action_press("move_forward")
+		Input.action_release("sprint")
+	elif t < 11.0:
+		Input.action_press("move_forward")
+		Input.action_press("sprint")
+	else:
+		Input.action_release("move_forward")
+		Input.action_release("sprint")
