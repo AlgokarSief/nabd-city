@@ -239,22 +239,22 @@ func _beat_car_steal(_delta: float) -> void:
 		Input.action_release("move_left")
 
 
-func _beat_char(_delta: float) -> void:
+func _beat_char(delta: float) -> void:
 	cam.yaw = PI
 	cam.pitch = -0.02
 	var w = main.get("weapon")
 	if w != null and w.get("_gun") != null:
 		w._gun.visible = false
 		w.set_process(false)
+	player.active = false
+	player.set_physics_process(false)
+	player.velocity = Vector3.ZERO
+	var ch = player.get("_char")
+	if ch == null:
+		return
 	if t < 3.0:
-		player.active = false
+		ch.animate(delta, 0.0, false)
 	elif t < 7.0:
-		player.active = true
-		Input.action_press("move_forward")
-		Input.action_release("sprint")
-	elif t < 11.0:
-		Input.action_press("move_forward")
-		Input.action_press("sprint")
+		ch.animate(delta, 3.4, false)
 	else:
-		Input.action_release("move_forward")
-		Input.action_release("sprint")
+		ch.animate(delta, 8.0, true)
