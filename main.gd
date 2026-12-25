@@ -2,7 +2,7 @@ extends Node3D
 ## Wires the slice together: lighting, input, city, player, car, camera, HUD, mission.
 
 const SEED := 20261224
-const BUILD_TAG := "anim-v0.3-openhand"
+const BUILD_TAG := "anim-v0.4-missions"
 
 var city: City
 var player: Player
@@ -56,6 +56,7 @@ func _ready() -> void:
 	add_child(peds)
 	peds.setup(24)
 	peds.seed_near(Vector3(-9.5, 0.16, -6.0), 4)
+	traffic.peds = peds
 
 	car = Car.new()
 	car.name = "Car"
@@ -100,11 +101,34 @@ func _ready() -> void:
 	mission.setup(city, hud, sfx, car, player)
 	hud.attach_mission(mission)
 
+	if OS.get_environment("NOPICKER") == "":
+		_show_picker()
+
 	if _demo_mode():
 		demo = Demo.new()
 		demo.name = "Demo"
 		add_child(demo)
 		demo.setup(player, car, cam, mission, self)
+
+func _show_picker() -> void:
+	var picker := Picker.new()
+	picker.name = "Picker"
+	add_child(picker)
+	picker.chosen.connect(_on_character_chosen)
+	hud.visible = false
+	get_tree().paused = true
+
+func _on_character_chosen(index: int) -> void:
+	var preset: Dictionary = Picker.PRESETS[index]
+	var model := player.get_node_or_null("Model")
+	if model != null and model.has_method("set_look"):
+		model.set_look(preset["tee"], preset["trouser"], preset["hair"])
+	get_tree().paused = false
+	hud.visible = true
+	var p := get_node_or_null("Picker")
+	if p != null:
+		p.queue_free()
+	hud.flash("يلا بينا", 1.4)
 
 func _demo_mode() -> bool:
 	return "--demo" in OS.get_cmdline_args() or "--demo" in OS.get_cmdline_user_args()
@@ -148,6 +172,7 @@ func _process(_delta: float) -> void:
 	var pressed := down and not _interact_down
 	_interact_down = down
 	var stolen := _nearest_traffic_car()
+	var person := _nearest_person()
 	if pressed:
 		if player.in_car:
 			_exit_car()
@@ -155,6 +180,8 @@ func _process(_delta: float) -> void:
 			_enter_car(near)
 		elif stolen:
 			_steal_traffic(stolen)
+		elif person != null:
+			_talk(person)
 
 	if snow_fx and cam:
 		snow_fx.global_position = Vector3(cam.global_position.x, cam.global_position.y + 12.0, cam.global_position.z)
@@ -162,14 +189,44 @@ func _process(_delta: float) -> void:
 	hud.set_speed(car.speed_kph, player.in_car)
 	if Input.is_action_pressed("fire") and not player.in_car:
 		weapon.try_fire(cam)
-	if player.in_car:
+	var near_board := (not player.in_car) and mission.board_near(player.global_position)
+	if near_board and not mission.active:
+		hud.set_prompt("1-4  اختار عرض من اللوحة")
+	elif player.in_car:
 		hud.set_prompt("E  للخروج من العربية")
 	elif near:
 		hud.set_prompt("E  اركب العربية")
 	elif stolen:
 		hud.set_prompt("E  اركب العربية دي")
+	elif person != null:
+		hud.set_prompt("E  اتكلم")
 	else:
 		hud.set_prompt("")
+	hud.set_offers_hint(near_board and not mission.active)
+	if near_board and not player.in_car:
+		for i in range(4):
+			if Input.is_action_just_pressed("offer_%d" % (i + 1)):
+				mission.accept_offer(i)
+
+const SMALL_TALK := [
+	"الجو ساقع النهاردة، خد بالك من نفسك",
+	"الطريق من هنا لسه زحمة، خد اللفة",
+	"عربية زي الفل، ربنا يبارك",
+	"عايز تعرف حاجة عن الشغل؟ اللوحة اللي هناك",
+	"أنا رايح مشواري، سلام",
+]
+
+func _nearest_person() -> Node3D:
+	if player.in_car:
+		return null
+	return peds.nearest(player.global_position, 3.2)
+
+func _talk(person: Node3D) -> void:
+	var i := int(Time.get_ticks_msec() / 1000) % SMALL_TALK.size()
+	hud.flash(SMALL_TALK[i], 2.2)
+	person.rotation.y = atan2(player.global_position.x - person.global_position.x, player.global_position.z - person.global_position.z)
+	if sfx:
+		sfx.play_chime()
 
 func _nearest_traffic_car() -> TrafficCar:
 	if player.in_car or traffic == null:
@@ -219,7 +276,7 @@ func _enter_car(target: Car) -> void:
 	door.y = ground + 0.05
 	player.global_position = door
 	player._face_yaw = atan2(-ct.basis.x.x, -ct.basis.x.z)
-	player.begin_enter(ct.origin + Vector3.UP * 0.62)
+	player.begin_enter(ct.origin + Vector3.UP * 0.44)
 	car.set_driver(true)
 	cam.enter_car()
 	mission.on_enter_car()
@@ -254,6 +311,10 @@ func _setup_input() -> void:
 	_bind("reset_vehicle", [KEY_R])
 	_bind("horn", [KEY_H])
 	_bind("fire", [KEY_F])
+	_bind("offer_1", [KEY_1])
+	_bind("offer_2", [KEY_2])
+	_bind("offer_3", [KEY_3])
+	_bind("offer_4", [KEY_4])
 	if not InputMap.has_action("fire"):
 		InputMap.add_action("fire")
 	var mb := InputEventMouseButton.new()

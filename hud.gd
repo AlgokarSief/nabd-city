@@ -14,6 +14,13 @@ var _hint: Label
 var _timer_bar: ColorRect
 var _minimap: Minimap
 var _district: Label
+var _deliveries: Label
+var _kind: Label
+var _chain: Label
+var _cargo_bg: ColorRect
+var _cargo_fill: ColorRect
+var _cargo_label: Label
+var _offers: Label
 var _zones: Array = []
 var _flash_tween: Tween
 
@@ -34,7 +41,8 @@ func _ready() -> void:
 	_objective.anchor_right = 0.5
 	_objective.offset_left = -320
 	_objective.offset_right = 320
-	_objective.offset_top = 24
+	_objective.offset_top = 16
+	_objective.offset_bottom = 50
 	_objective.text = "استلم أول طلب"
 	add_child(_objective)
 
@@ -43,7 +51,8 @@ func _ready() -> void:
 	_distance.anchor_right = 0.5
 	_distance.offset_left = -320
 	_distance.offset_right = 320
-	_distance.offset_top = 62
+	_distance.offset_top = 54
+	_distance.offset_bottom = 96
 	add_child(_distance)
 
 	_prompt = _label(26, INK, HORIZONTAL_ALIGNMENT_CENTER)
@@ -86,8 +95,8 @@ func _ready() -> void:
 	_timer_bar.anchor_right = 0.5
 	_timer_bar.offset_left = -150
 	_timer_bar.offset_right = 150
-	_timer_bar.offset_top = 106
-	_timer_bar.offset_bottom = 112
+	_timer_bar.offset_top = 124
+	_timer_bar.offset_bottom = 131
 	add_child(_timer_bar)
 
 	_flash = _label(54, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
@@ -148,8 +157,105 @@ func _ready() -> void:
 	tag.offset_right = -24
 	tag.offset_top = -40
 	tag.offset_bottom = -12
-	tag.text = "v0.3 anim"
+	tag.text = "v0.4 missions"
 	add_child(tag)
+
+	_deliveries = _label(20, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	_deliveries.position = Vector2(34, 58)
+	_deliveries.text = "طلبات: 0"
+	add_child(_deliveries)
+
+	_kind = _label(18, DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	_kind.anchor_left = 0.5
+	_kind.anchor_right = 0.5
+	_kind.offset_left = -300
+	_kind.offset_right = 300
+	_kind.offset_top = 100
+	_kind.offset_bottom = 122
+	add_child(_kind)
+
+	_cargo_bg = ColorRect.new()
+	_cargo_bg.color = Color(0.10, 0.11, 0.14, 0.85)
+	_cargo_bg.anchor_left = 0.5
+	_cargo_bg.anchor_right = 0.5
+	_cargo_bg.offset_left = -150
+	_cargo_bg.offset_right = 150
+	_cargo_bg.offset_top = 140
+	_cargo_bg.offset_bottom = 148
+	_cargo_bg.visible = false
+	add_child(_cargo_bg)
+
+	_cargo_fill = ColorRect.new()
+	_cargo_fill.color = Color(0.35, 0.85, 0.45)
+	_cargo_fill.anchor_left = 0.5
+	_cargo_fill.anchor_right = 0.5
+	_cargo_fill.offset_left = -150
+	_cargo_fill.offset_right = 150
+	_cargo_fill.offset_top = 140
+	_cargo_fill.offset_bottom = 148
+	_cargo_fill.visible = false
+	add_child(_cargo_fill)
+
+	_cargo_label = _label(17, DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	_cargo_label.anchor_left = 0.5
+	_cargo_label.anchor_right = 0.5
+	_cargo_label.offset_left = -300
+	_cargo_label.offset_right = 300
+	_cargo_label.offset_top = 150
+	_cargo_label.offset_bottom = 174
+	_cargo_label.visible = false
+	add_child(_cargo_label)
+
+	_chain = _label(22, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_chain.anchor_left = 0.5
+	_chain.anchor_right = 0.5
+	_chain.offset_left = -300
+	_chain.offset_right = 300
+	_chain.offset_top = 178
+	_chain.offset_bottom = 206
+	_chain.visible = false
+	add_child(_chain)
+
+	_offers = _label(24, INK, HORIZONTAL_ALIGNMENT_CENTER)
+	_offers.anchor_left = 0.5
+	_offers.anchor_right = 0.5
+	_offers.anchor_top = 1.0
+	_offers.anchor_bottom = 1.0
+	_offers.offset_left = -520
+	_offers.offset_right = 520
+	_offers.offset_top = -210
+	_offers.offset_bottom = -170
+	add_child(_offers)
+
+func set_deliveries(n: int) -> void:
+	_deliveries.text = "طلبات: %d" % n
+
+func set_mission_kind(text: String) -> void:
+	_kind.text = text
+
+func set_cargo(frac: float, show: bool) -> void:
+	_cargo_bg.visible = show
+	_cargo_fill.visible = show
+	_cargo_label.visible = show
+	if not show:
+		return
+	var f := clampf(frac, 0.0, 1.0)
+	_cargo_fill.offset_right = _cargo_fill.offset_left + 300.0 * f
+	if f > 0.5:
+		_cargo_fill.color = Color(0.35, 0.85, 0.45)
+	elif f > 0.25:
+		_cargo_fill.color = Color(1.0, 0.75, 0.2)
+	else:
+		_cargo_fill.color = Color(0.9, 0.25, 0.2)
+	_cargo_label.text = "سلامة الشحنة %d%%" % int(round(f * 100.0))
+
+func set_chain(done: int, total: int, show: bool) -> void:
+	_chain.visible = show
+	if show:
+		_chain.text = "محطة %d من %d" % [done + 1, total]
+
+func set_offers_hint(show: bool) -> void:
+	_offers.text = "1 توصيل بوقت    2 توصيل هش    3 متسلسل    4 مشوار طويل" if show else ""
 
 func attach(c: Car, p: Player, zones: Array = []) -> void:
 	_zones = zones

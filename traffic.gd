@@ -8,7 +8,39 @@ const HALF := 144.0
 
 var city: City
 var cars: Array[TrafficCar] = []
+var peds: Pedestrians
 var _rng := RandomNumberGenerator.new()
+var _drop_timer := 9.0
+var _parked: Array = []
+
+func _process(delta: float) -> void:
+	for e in _parked:
+		e["t"] = float(e["t"]) - delta
+		if float(e["t"]) <= 0.0 and is_instance_valid(e["car"]):
+			e["car"].parked = false
+	var keep: Array = []
+	for e in _parked:
+		if float(e["t"]) > 0.0:
+			keep.append(e)
+	_parked = keep
+	_drop_timer -= delta
+	if _drop_timer <= 0.0:
+		_drop_timer = _rng.randf_range(15.0, 28.0)
+		_drop_passenger()
+
+func _drop_passenger() -> void:
+	if peds == null or cars.is_empty():
+		return
+	for attempt in 6:
+		var car: TrafficCar = cars[_rng.randi_range(0, cars.size() - 1)]
+		if car.parked:
+			continue
+		car.parked = true
+		var spot := car.global_position + car.global_transform.basis.x * 2.4
+		spot.y = 0.16
+		peds.add_walker_at(spot)
+		_parked.append({"car": car, "t": 18.0})
+		return
 
 func setup(c: City, count: int) -> void:
 	city = c

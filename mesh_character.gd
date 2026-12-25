@@ -30,6 +30,10 @@ const MAT_COLORS := {
 }
 
 var sk: Skeleton3D
+var look_tee := TEE_COL
+var look_trouser := TROUSER_COL
+var look_hair := HAIR_COL
+var _inst: Node3D = null
 var _phase := 0.0
 var _idx := {}
 var _rest_basis := {}
@@ -48,6 +52,7 @@ func _build() -> void:
 	if sk != null:
 		return
 	var inst: Node3D = _load_glb(MODEL_PATH)
+	_inst = inst
 	if inst == null:
 		push_error("character model missing")
 		return
@@ -205,6 +210,12 @@ func _dress(n: Node) -> void:
 				col = MAT_COLORS[nm]
 			if col == null:
 				continue
+			if col == TEE_COL:
+				col = look_tee
+			elif col == TROUSER_COL:
+				col = look_trouser
+			elif col == HAIR_COL:
+				col = look_hair
 			var m: BaseMaterial3D = mat.duplicate()
 			m.albedo_color = col
 			m.roughness = 0.85
@@ -410,31 +421,56 @@ var carrying := false
 var _idle_t := 0.0
 
 ## arms forward with bent elbows, holding a parcel against the chest
+func set_look(tee: Color, trouser: Color, hair: Color) -> void:
+	look_tee = tee
+	look_trouser = trouser
+	look_hair = hair
+	if _inst != null:
+		_dress(_inst)
+
 func set_carry(on: bool) -> void:
 	carrying = on
 
-## one-shot body action for getting in or out of a car; t runs 0..1
+## one-shot body action for getting in or out of a car; t runs 0..1.
+## The move reads as: turn to the door, plant the outside foot, swing the inside
+## leg over the sill, drop into the seat. Kept shallow so it does not read as a
+## crouch, and the body only travels into the cabin once the leg is over.
 func animate_action(t: float, kind: String) -> void:
 	_reset_pose()
 	_rest_pose()
 	var p: float = clampf(t, 0.0, 1.0)
+	var inward := p if kind == "get_in" else 1.0 - p
 	var e: float = sin(p * PI)
+	var sit: float = smoothstep(0.10, 0.85, inward)
+	var swing: float = sin(clampf(inward * 1.25, 0.0, 1.0) * PI)
+
+	# torso turns toward the seat and leans in a little
+	var turn := -0.42 * sit
 	if kind == "get_out":
-		e = sin((1.0 - p) * PI)
-	var lift := 0.9 * e
-	_rot("UpperLeg.R", Vector3(1, 0, 0), -lift)
-	_rot("LowerLeg.R", Vector3(1, 0, 0), -1.55 * e)
-	_rot("UpperLeg.L", Vector3(1, 0, 0), 0.22 * e)
-	_rot("LowerLeg.L", Vector3(1, 0, 0), -0.65 * e)
-	_rot("Chest", Vector3(1, 0, 0), -0.52 * e)
-	_rot("Head", Vector3(1, 0, 0), 0.34 * e)
-	_rot("UpperArm.L", Vector3(1, 0, 0), -0.95 * e)
-	_rot("LowerArm.L", Vector3(1, 0, 0), -0.55 * e)
-	_rot("UpperArm.R", Vector3(1, 0, 0), -0.30 * e)
-	_rot("LowerArm.R", Vector3(1, 0, 0), -0.35 * e)
-	_grip(0.35)
+		turn = -turn
+	_rot("Hips", Vector3(0, 1, 0), turn)
+	_rot("Chest", Vector3(1, 0, 0), -0.26 * e)
+	_rot("Chest", Vector3(0, 1, 0), turn * 0.45)
+	_rot("Head", Vector3(1, 0, 0), 0.18 * e)
+	_rot("Head", Vector3(0, 1, 0), -turn * 0.6)
+
+	# inside leg lifts and swings over the sill, then tucks down into the footwell
+	_rot("UpperLeg.R", Vector3(1, 0, 0), -(0.85 * swing + 0.30 * sit))
+	_rot("LowerLeg.R", Vector3(1, 0, 0), -(1.05 * swing + 0.55 * sit))
+	_rot("Foot.R", Vector3(1, 0, 0), -0.25 * swing)
+	# outside leg stays planted, then tucks in behind it
+	_rot("UpperLeg.L", Vector3(1, 0, 0), 0.10 * swing - 0.26 * sit)
+	_rot("LowerLeg.L", Vector3(1, 0, 0), -0.35 * sit)
+
+	# near arm reaches for the door frame, far hand steadies on the sill
+	_rot("UpperArm.L", Vector3(1, 0, 0), -1.05 * swing)
+	_rot("LowerArm.L", Vector3(1, 0, 0), -0.25 * swing)
+	_rot("UpperArm.R", Vector3(1, 0, 0), -0.45 * swing)
+	_rot("LowerArm.R", Vector3(1, 0, 0), -0.70 * swing)
+
+	_grip(0.28)
 	if _armature != null:
-		_armature.position.y = _base_y - 0.20 * e
+		_armature.position.y = _base_y - 0.09 * sit
 
 func animate(delta: float, speed: float, sprinting: bool) -> void:
 	_reset_pose()

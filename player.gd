@@ -68,6 +68,8 @@ func set_sfx(sfx: Sfx) -> void:
 ## animated version: crouch and swing in, then hide the body
 var _enter_t := 0.0
 var _enter_seat := Vector3.ZERO
+var _enter_from := Vector3.ZERO
+var _exit_from := Vector3.ZERO
 var _enter_dur := 0.75
 var _exit_t := 0.0
 var _exit_spot := Vector3.ZERO
@@ -78,6 +80,7 @@ func begin_enter(seat: Vector3) -> void:
 	active = false
 	velocity = Vector3.ZERO
 	_enter_seat = seat
+	_enter_from = global_position
 	_enter_t = 0.0001
 	_model.visible = true
 	set_collision_layer_value(1, false)
@@ -89,6 +92,7 @@ func begin_exit(spot: Vector3, forward: Vector3) -> void:
 	active = false
 	velocity = Vector3.ZERO
 	_exit_spot = spot
+	_exit_from = global_position
 	_exit_t = 0.0001
 	_model.visible = true
 	set_collision_layer_value(1, false)
@@ -103,14 +107,21 @@ func _run_car_anim(delta: float) -> void:
 	if _enter_t > 0.0:
 		_enter_t = minf(1.0, _enter_t + delta / _enter_dur)
 		_char.animate_action(_enter_t, "get_in")
-		global_position = global_position.lerp(_enter_seat, 1.0 - exp(-7.0 * delta))
+		# stay at the door while the leg swings in, then slide into the seat
+		if _enter_t > 0.34:
+			var k := smoothstep(0.34, 1.0, _enter_t)
+			global_position = _enter_from.lerp(_enter_seat, k)
+		if _enter_t > 0.82:
+			# hide before the pose ends standing inside the cabin
+			_model.visible = false
 		if _enter_t >= 1.0:
 			_enter_t = 0.0
-			_model.visible = false
 	elif _exit_t > 0.0:
 		_exit_t = minf(1.0, _exit_t + delta / _exit_dur)
+		_model.visible = _exit_t > 0.30
 		_char.animate_action(_exit_t, "get_out")
-		global_position = global_position.lerp(_exit_spot, 1.0 - exp(-8.0 * delta))
+		var k2 := smoothstep(0.0, 0.62, _exit_t)
+		global_position = _exit_from.lerp(_exit_spot, k2)
 		if _exit_t >= 1.0:
 			_exit_t = 0.0
 			active = true
