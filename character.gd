@@ -27,12 +27,139 @@ func _mat(c: Color, rough := 0.85, metal := 0.0) -> StandardMaterial3D:
 	m.metallic = metal
 	return m
 
-func _tex_mat(path: String, rough := 0.85) -> StandardMaterial3D:
+## All textures are drawn in code so the model needs no image assets.
+func _face_texture() -> ImageTexture:
+	var n := 256
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var skin := Color(0.70, 0.485, 0.355)
+	var dark := Color(0.055, 0.042, 0.038)
+	for y in n:
+		for x in n:
+			img.set_pixel(x, y, skin)
+	# soft light on the forehead and cheeks
+	for y in n:
+		for x in n:
+			var d := Vector2((x - n * 0.5) / (n * 0.32), (y - n * 0.42) / (n * 0.26)).length()
+			if d < 1.0:
+				img.set_pixel(x, y, img.get_pixel(x, y).lerp(Color(0.78, 0.57, 0.43), (1.0 - d) * 0.35))
+	# hairline
+	for y in n:
+		for x in n:
+			var hair_y := n * 0.085 + sin(x * 0.09) * 3.0
+			if y < hair_y or (y < n * 0.20 and Vector2((x - n * 0.5) / (n * 0.46), (y - n * 0.10) / (n * 0.11)).length() < 1.0):
+				img.set_pixel(x, y, dark)
+	# brows
+	for i in 2:
+		var cx := n * (0.315 if i == 0 else 0.685)
+		for y in range(int(n * 0.355), int(n * 0.385)):
+			for x in range(int(cx - n * 0.12), int(cx + n * 0.12)):
+				var e := Vector2((x - cx) / (n * 0.12), (y - n * 0.37) / (n * 0.018))
+				if e.length() < 1.0:
+					img.set_pixel(x, y, dark)
+	# eyes
+	for i in 2:
+		var cx := n * (0.315 if i == 0 else 0.685)
+		var cy := n * 0.435
+		for y in range(int(cy - n * 0.05), int(cy + n * 0.05)):
+			for x in range(int(cx - n * 0.085), int(cx + n * 0.085)):
+				var e := Vector2((x - cx) / (n * 0.085), (y - cy) / (n * 0.030))
+				if e.length() < 1.0:
+					img.set_pixel(x, y, Color(0.90, 0.87, 0.84))
+		for y in range(int(cy - n * 0.032), int(cy + n * 0.032)):
+			for x in range(int(cx - n * 0.040), int(cx + n * 0.040)):
+				var e := Vector2((x - cx) / (n * 0.040), (y - cy) / (n * 0.032))
+				if e.length() < 1.0:
+					var iris := Color(0.30, 0.19, 0.12)
+					if e.length() < 0.55:
+						iris = Color(0.05, 0.035, 0.03)
+					if e.length() < 0.28 and x < cx:
+						iris = Color(0.95, 0.95, 0.95)
+					img.set_pixel(x, y, iris)
+		# upper lid
+		for x in range(int(cx - n * 0.088), int(cx + n * 0.088)):
+			for y in range(int(cy - n * 0.042), int(cy - n * 0.030)):
+				img.set_pixel(x, y, Color(0.14, 0.10, 0.08))
+	# nose: shaded sides and nostrils
+	for y in range(int(n * 0.44), int(n * 0.62)):
+		for x in range(int(n * 0.44), int(n * 0.56)):
+			var t := float(y - int(n * 0.44)) / float(int(n * 0.18))
+			var w := lerpf(n * 0.015, n * 0.045, t)
+			var dx := absf(x - n * 0.5)
+			if dx < w:
+				img.set_pixel(x, y, img.get_pixel(x, y).lerp(Color(0.50, 0.33, 0.24), 0.35 * (1.0 - dx / w)))
+	for i in 2:
+		var cx := n * (0.475 if i == 0 else 0.525)
+		for y in range(int(n * 0.588), int(n * 0.608)):
+			for x in range(int(cx - n * 0.018), int(cx + n * 0.018)):
+				if Vector2((x - cx) / (n * 0.018), (y - n * 0.598) / (n * 0.010)).length() < 1.0:
+					img.set_pixel(x, y, Color(0.26, 0.17, 0.13))
+	# mouth
+	for x in range(int(n * 0.40), int(n * 0.60)):
+		for y in range(int(n * 0.688), int(n * 0.704)):
+			img.set_pixel(x, y, Color(0.44, 0.24, 0.21))
+	for x in range(int(n * 0.43), int(n * 0.57)):
+		for y in range(int(n * 0.716), int(n * 0.728)):
+			img.set_pixel(x, y, Color(0.52, 0.31, 0.27))
+	# stubble along the jaw
+	for y in range(int(n * 0.55), n):
+		for x in n:
+			var e := Vector2((x - n * 0.5) / (n * 0.34), (y - n * 0.78) / (n * 0.20))
+			if e.length() < 1.0:
+				img.set_pixel(x, y, img.get_pixel(x, y).lerp(Color(0.22, 0.15, 0.13), (1.0 - e.length()) * 0.35))
+	# ears
+	for i in 2:
+		var cx := n * (0.10 if i == 0 else 0.90)
+		for y in range(int(n * 0.42), int(n * 0.57)):
+			for x in range(int(cx - n * 0.05), int(cx + n * 0.05)):
+				if Vector2((x - cx) / (n * 0.05), (y - n * 0.495) / (n * 0.075)).length() < 1.0:
+					img.set_pixel(x, y, Color(0.62, 0.41, 0.30))
+	return ImageTexture.create_from_image(img)
+
+func _print_texture() -> ImageTexture:
+	var n := 128
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var red := Color(0.78, 0.12, 0.16)
+	# four small photo frames in a vertical strip
+	for i in 4:
+		var y0 := int(n * 0.10) + i * int(n * 0.17)
+		for y in range(y0, y0 + int(n * 0.15)):
+			for x in range(int(n * 0.30), int(n * 0.56)):
+				var edge := y < y0 + 2 or y > y0 + int(n * 0.15) - 3 or x < int(n * 0.30) + 2 or x > int(n * 0.56) - 3
+				img.set_pixel(x, y, Color(0.92, 0.92, 0.92) if edge else Color(0.28, 0.32, 0.40))
+	# red script strokes across the top of the strip
+	var strokes := [
+		[Vector2(0.20, 0.30), Vector2(0.34, 0.14)],
+		[Vector2(0.34, 0.14), Vector2(0.47, 0.30)],
+		[Vector2(0.47, 0.30), Vector2(0.60, 0.18)],
+		[Vector2(0.60, 0.18), Vector2(0.74, 0.34)],
+		[Vector2(0.28, 0.40), Vector2(0.52, 0.44)],
+		[Vector2(0.52, 0.44), Vector2(0.68, 0.37)],
+	]
+	for st in strokes:
+		var a: Vector2 = st[0] * n
+		var b: Vector2 = st[1] * n
+		var steps := int(a.distance_to(b)) * 2 + 1
+		for i in steps:
+			var p := a.lerp(b, float(i) / float(steps))
+			for dy in range(-3, 4):
+				for dx in range(-3, 4):
+					var px := int(p.x) + dx
+					var py := int(p.y) + dy
+					if px >= 0 and px < n and py >= 0 and py < n and dx * dx + dy * dy <= 9:
+						img.set_pixel(px, py, red)
+	return ImageTexture.create_from_image(img)
+
+func _tex_mat(rough := 0.85) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	var img := Image.new()
-	if img.load(path) == OK:
-		var t := ImageTexture.create_from_image(img)
-		m.albedo_texture = t
+	m.albedo_texture = _face_texture()
+	m.roughness = rough
+	return m
+
+func _print_mat(rough := 0.9) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = _print_texture()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.roughness = rough
 	return m
 
@@ -68,6 +195,54 @@ func _taper(top: Vector2, bottom: Vector2, height: float, mat: Material, parent:
 		var d: Vector3 = v[f[3]]
 		for p in [a, bb, c, a, c, d]:
 			st.add_vertex(p)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+
+## Rounded tube through a stack of rings: Vector3(y, radius_x, radius_z).
+## Gives a smooth low-poly silhouette instead of stacked boxes.
+func _loft(rings: Array, segs: int, mat: Material, parent: Node3D, cap_top := true, cap_bottom := true) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var grid: Array = []
+	for r in rings:
+		var ring: Array = []
+		var y: float = r.x
+		var rx: float = r.y
+		var rz: float = r.z
+		for k in segs + 1:
+			var a := TAU * float(k) / float(segs)
+			ring.append(Vector3(sin(a) * rx, y, -cos(a) * rz))
+		grid.append(ring)
+	for i in rings.size() - 1:
+		for k in segs:
+			var a: Vector3 = grid[i][k]
+			var b: Vector3 = grid[i][k + 1]
+			var c: Vector3 = grid[i + 1][k + 1]
+			var d: Vector3 = grid[i + 1][k]
+			for v in [a, b, c, a, c, d]:
+				st.add_vertex(v)
+	if cap_bottom:
+		var c0: Vector3 = grid[0][0]
+		for k in segs:
+			var a: Vector3 = grid[0][k]
+			var b: Vector3 = grid[0][k + 1]
+			st.add_vertex(Vector3(0, c0.y, 0))
+			st.add_vertex(b)
+			st.add_vertex(a)
+	if cap_top:
+		var n: int = rings.size() - 1
+		var c1: Vector3 = grid[n][0]
+		for k in segs:
+			var a: Vector3 = grid[n][k]
+			var b: Vector3 = grid[n][k + 1]
+			st.add_vertex(Vector3(0, c1.y, 0))
+			st.add_vertex(a)
+			st.add_vertex(b)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -122,104 +297,124 @@ func _ready() -> void:
 func build() -> void:
 	var skin := _mat(Color(0.72, 0.50, 0.37), 0.7)
 	var shirt := _mat(Color(0.97, 0.97, 0.98), 0.92)
-	var shirt_shade := _mat(Color(0.90, 0.90, 0.93), 0.92)
+	var shirt_shade := _mat(Color(0.91, 0.91, 0.94), 0.92)
 	var trousers := _mat(Color(0.032, 0.032, 0.038), 0.85)
 	var shoe := _mat(Color(0.028, 0.028, 0.034), 0.6)
 	var sole := _mat(Color(0.94, 0.94, 0.96), 0.7)
 	var hair := _mat(Color(0.035, 0.028, 0.028), 0.95)
-	var face_mat := _tex_mat("res://face.png", 0.75)
+	var face_mat := _tex_mat(0.75)
 
-	# ---- hips / pelvis
+	# ---- hips
 	hips = Node3D.new()
 	hips.name = "Hips"
 	hips.position = Vector3(0, 0.92, 0)
 	add_child(hips)
-	_taper(Vector2(0.34, 0.23), Vector2(0.32, 0.22), 0.20, trousers, hips).position.y = -0.02
+	_loft([Vector3(-0.12, 0.155, 0.135), Vector3(-0.02, 0.165, 0.14), Vector3(0.06, 0.16, 0.135)], 10, trousers, hips)
 
-	# ---- torso: oversized tee, wider at the hem than the waist
+	# ---- torso: oversized tee, hanging past the hips, sloped shoulders
 	torso = Node3D.new()
 	torso.name = "Torso"
 	torso.position = Vector3(0, 0.10, 0)
 	hips.add_child(torso)
-	var chest := _taper(Vector2(0.47, 0.26), Vector2(0.49, 0.27), 0.62, shirt, torso)
-	chest.position.y = 0.31
-	# shoulder caps so the tee reads oversized at the top
-	_taper(Vector2(0.50, 0.27), Vector2(0.47, 0.26), 0.09, shirt_shade, torso).position.y = 0.575
-	# chest print, sitting proud of the fabric
+	_loft([
+		Vector3(-0.15, 0.238, 0.152),   # loose hem, below the hips
+		Vector3(-0.05, 0.245, 0.156),
+		Vector3(0.10, 0.240, 0.150),
+		Vector3(0.24, 0.240, 0.150),    # waist, still loose
+		Vector3(0.36, 0.268, 0.160),    # chest
+		Vector3(0.45, 0.285, 0.155),    # upper chest, broad shoulders
+		Vector3(0.505, 0.240, 0.140),   # shoulder slope
+		Vector3(0.545, 0.150, 0.110),
+		Vector3(0.575, 0.086, 0.086),   # collar
+	], 12, shirt, torso)
+
+	# chest print, proud of the fabric
 	var print_mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(0.13, 0.13)
 	print_mi.mesh = q
-	print_mi.material_override = _tex_mat("res://print.png", 0.9)
-	print_mi.position = Vector3(-0.09, 0.42, -0.145)
+	print_mi.material_override = _print_mat(0.9)
+	print_mi.position = Vector3(-0.085, 0.40, -0.152)
 	print_mi.rotation.y = PI
 	torso.add_child(print_mi)
 
-	# ---- neck + head
-	var neck := _taper(Vector2(0.105, 0.105), Vector2(0.125, 0.125), 0.08, skin, torso)
-	neck.position.y = 0.64
+	# ---- neck: visible, so the head is not sunk into the shirt
+	_loft([Vector3(0.55, 0.062, 0.060), Vector3(0.63, 0.058, 0.056)], 10, skin, torso)
+
+	# ---- head
 	head = Node3D.new()
 	head.name = "Head"
-	head.position = Vector3(0, 0.685, 0)
+	head.position = Vector3(0, 0.625, 0)
 	torso.add_child(head)
-	var head_mesh := _head_mesh(Vector3(0.215, 0.25, 0.225), face_mat)
-	head_mesh.position.y = 0.13
+	var head_mesh := _head_mesh(Vector3(0.225, 0.255, 0.235), face_mat)
+	head_mesh.position.y = 0.115
 	head.add_child(head_mesh)
-	# hair: cap, side fade, and a few curls for a non-flat silhouette
-	_box(Vector3(0.238, 0.085, 0.248), Vector3(0, 0.255, 0.005), hair, head)
-	_box(Vector3(0.238, 0.11, 0.075), Vector3(0, 0.20, 0.10), hair, head)
-	for s in [-1.0, 1.0]:
-		_box(Vector3(0.028, 0.11, 0.20), Vector3(0.114 * s, 0.20, 0.01), hair, head)
+	_box(Vector3(0.228, 0.075, 0.238), Vector3(0, 0.235, 0.005), hair, head)
+	_box(Vector3(0.228, 0.10, 0.07), Vector3(0, 0.185, 0.095), hair, head)
+	for s2 in [-1.0, 1.0]:
+		_box(Vector3(0.026, 0.10, 0.19), Vector3(0.109 * s2, 0.185, 0.01), hair, head)
 	for i in 6:
-		var c := _box(Vector3(0.055, 0.045, 0.055), Vector3(-0.075 + i * 0.03, 0.275, -0.055 + (i % 2) * 0.06), hair, head)
+		var c := _box(Vector3(0.05, 0.04, 0.05), Vector3(-0.07 + i * 0.028, 0.265, -0.05 + (i % 2) * 0.055), hair, head)
 		c.rotation.y = i * 0.5
-	# ears
-	for s in [-1.0, 1.0]:
-		_box(Vector3(0.02, 0.055, 0.045), Vector3(0.105 * s, 0.115, 0.01), skin, head)
+	for s2 in [-1.0, 1.0]:
+		_box(Vector3(0.018, 0.05, 0.042), Vector3(0.10 * s2, 0.105, 0.012), skin, head)
 
-	# ---- arms: short sleeves, bare forearms
-	for s in [-1.0, 1.0]:
+	# ---- arms: sloped sleeve, real upper-arm mass, thicker forearm, bigger hand
+	for s2 in [-1.0, 1.0]:
 		var ua := Node3D.new()
-		ua.position = Vector3(0.235 * s, 0.56, 0)
+		ua.position = Vector3(0.252 * s2, 0.452, 0)
 		torso.add_child(ua)
-		# sleeve
-		var sleeve := _taper(Vector2(0.14, 0.155), Vector2(0.12, 0.135), 0.20, shirt_shade, ua)
-		sleeve.position.y = -0.10
-		var upper_skin := _taper(Vector2(0.085, 0.09), Vector2(0.075, 0.08), 0.16, skin, ua)
-		upper_skin.position.y = -0.26
+		_loft([Vector3(0.03, 0.105, 0.105), Vector3(-0.08, 0.122, 0.118), Vector3(-0.21, 0.115, 0.112)], 10, shirt_shade, ua)
+		_loft([
+			Vector3(0.02, 0.080, 0.080),
+			Vector3(-0.09, 0.088, 0.086),
+			Vector3(-0.20, 0.078, 0.076),
+			Vector3(-0.30, 0.070, 0.068),
+		], 10, skin, ua)
 		upper_arms.append(ua)
 
 		var fa := Node3D.new()
-		fa.position = Vector3(0, -0.34, 0)
+		fa.position = Vector3(0, -0.30, 0)
 		ua.add_child(fa)
-		var fore := _taper(Vector2(0.075, 0.08), Vector2(0.062, 0.07), 0.26, skin, fa)
-		fore.position.y = -0.13
-		var hand := _box(Vector3(0.085, 0.115, 0.062), Vector3(0, -0.305, 0.005), skin, fa)
-		hand.rotation.x = 0.12
+		_loft([
+			Vector3(0.0, 0.070, 0.068),
+			Vector3(-0.09, 0.074, 0.072),
+			Vector3(-0.20, 0.062, 0.060),
+			Vector3(-0.27, 0.050, 0.048),
+		], 10, skin, fa)
+		_box(Vector3(0.082, 0.115, 0.068), Vector3(0, -0.315, 0.005), skin, fa)
 		forearms.append(fa)
 
-	# ---- legs: baggy trousers, tapered to the ankle
-	for s in [-1.0, 1.0]:
+	# ---- legs: baggy trousers that break over the shoe
+	for s2 in [-1.0, 1.0]:
 		var th := Node3D.new()
-		th.position = Vector3(0.105 * s, -0.02, 0)
+		th.position = Vector3(0.105 * s2, -0.02, 0)
 		hips.add_child(th)
-		var thigh := _taper(Vector2(0.185, 0.20), Vector2(0.165, 0.18), 0.42, trousers, th)
-		thigh.position.y = -0.21
+		_loft([
+			Vector3(0.02, 0.145, 0.150),
+			Vector3(-0.10, 0.150, 0.155),
+			Vector3(-0.26, 0.140, 0.145),
+			Vector3(-0.42, 0.128, 0.132),
+		], 10, trousers, th)
 		thighs.append(th)
 
 		var sh := Node3D.new()
 		sh.position = Vector3(0, -0.42, 0)
 		th.add_child(sh)
-		var shin := _taper(Vector2(0.16, 0.175), Vector2(0.135, 0.15), 0.40, trousers, sh)
-		shin.position.y = -0.20
+		_loft([
+			Vector3(0.0, 0.128, 0.132),
+			Vector3(-0.14, 0.138, 0.142),
+			Vector3(-0.30, 0.132, 0.136),
+			Vector3(-0.395, 0.145, 0.150),   # hem flares over the shoe
+		], 10, trousers, sh)
 		shins.append(sh)
 
 		var ft := Node3D.new()
 		ft.position = Vector3(0, -0.40, 0)
 		sh.add_child(ft)
-		_box(Vector3(0.135, 0.055, 0.27), Vector3(0, -0.03, -0.045), shoe, ft)
-		_box(Vector3(0.14, 0.035, 0.275), Vector3(0, -0.065, -0.045), sole, ft)
-		_box(Vector3(0.13, 0.05, 0.09), Vector3(0, 0.015, 0.06), shoe, ft)
+		_box(Vector3(0.135, 0.055, 0.275), Vector3(0, -0.028, -0.045), shoe, ft)
+		_box(Vector3(0.142, 0.032, 0.282), Vector3(0, -0.062, -0.045), sole, ft)
+		_box(Vector3(0.128, 0.055, 0.09), Vector3(0, 0.018, 0.065), shoe, ft)
 		feet.append(ft)
 
 # ------------------------------------------------------------------ animation
@@ -247,11 +442,11 @@ func animate(delta: float, speed: float, sprinting: bool) -> void:
 		return
 
 	var run := _mode == "run"
-	var stride := (2.9 if run else 2.2) + speed * (0.10 if run else 0.06)
+	var stride := (3.3 if run else 2.2) + speed * (0.12 if run else 0.06)
 	_phase += delta * stride * (2.0 if run else 1.6)
 	var amp := clampf(speed / (8.8 if run else 4.4), 0.35, 1.0)
-	var leg_amp := (0.95 if run else 0.62) * amp
-	var arm_amp := (0.95 if run else 0.55) * amp
+	var leg_amp := (1.18 if run else 0.62) * amp
+	var arm_amp := (1.15 if run else 0.55) * amp
 	var s := sin(_phase)
 
 	for i in 2:
@@ -260,16 +455,16 @@ func animate(delta: float, speed: float, sprinting: bool) -> void:
 		thighs[i].rotation.x = leg_s * leg_amp
 		# knee only bends backwards, hardest just after the leg swings forward
 		var bend := clampf(-sin(_phase * 1.0 + PI * 0.35) * sign_, 0.0, 1.0)
-		shins[i].rotation.x = -(0.10 + bend * (1.15 if run else 0.75))
+		shins[i].rotation.x = -(0.10 + bend * (1.35 if run else 0.75))
 		feet[i].rotation.x = -thighs[i].rotation.x * 0.35 - shins[i].rotation.x * 0.45
 
 		upper_arms[i].rotation.x = -leg_s * arm_amp
 		upper_arms[i].rotation.z = (0.05 if run else 0.07) * sign_
 		forearms[i].rotation.x = -(0.35 + (0.75 if run else 0.35) * clampf(absf(leg_s), 0.0, 1.0))
 
-	hips.position.y = 0.92 + absf(cos(_phase)) * (0.055 if run else 0.03) - (0.02 if run else 0.0)
+	hips.position.y = 0.92 + absf(cos(_phase)) * (0.075 if run else 0.03) - (0.03 if run else 0.0)
 	hips.rotation.y = sin(_phase) * (0.10 if run else 0.06)
-	torso.rotation.x = lerpf(torso.rotation.x, (0.20 if run else 0.07), delta * 6.0)
+	torso.rotation.x = lerpf(torso.rotation.x, (0.26 if run else 0.07), delta * 6.0)
 	torso.rotation.y = -sin(_phase) * (0.08 if run else 0.05)
 	head.rotation.y = lerpf(head.rotation.y, 0.0, delta * 4.0)
 	head.rotation.x = -torso.rotation.x * 0.6
