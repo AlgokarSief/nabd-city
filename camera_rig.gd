@@ -25,7 +25,7 @@ func setup(p, c, city_ref) -> void:
 	player.cam = self
 	fov = 72.0
 	near = 0.08
-	far = 900.0
+	far = 1500.0
 	current = true
 
 func enter_foot(snap := false) -> void:
