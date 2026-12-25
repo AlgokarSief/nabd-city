@@ -32,7 +32,7 @@ jobs:
           mkdir -p build
           godot --headless --import || true
           godot --headless --export-release "Windows Desktop" build/NabdCity.exe
-          cp build/NabdCity.exe build/NabdCity-v0.3.exe
+          cp build/NabdCity.exe build/NabdCity-v0.4.exe
           ls -la build
       - name: Upload build artifact
         if: github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')
@@ -44,19 +44,21 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3
-          name: Nabd City v0.3 - نبض المدينة
+          tag_name: v0.4
+          name: Nabd City v0.4 - نبض المدينة
           body: |
-            نسخة v0.3 (بناء وسيط للتسجيل): المدينة والعربية زي v0.2، مع إصلاحات.
+            نسخة v0.4: المهام والشخصيات وشاشة اختيار الشخصية.
 
 
-            - كاميرا العربية اتصلحت: جسم العربية كان ملفوف ١٨٠ درجة جوه الفيزيك، فالكاميرا كانت بتشوف وش العربية. دلوقتي الكاميرا ورا العربية صح.
-            - طلوع ونزول العربية بأنيميشن: البطل يمشي للباب، ينزل جسمه ويشيل رجله ويدخل، والخروج بالعكس.
-            - علامة صغيرة تحت على يمين الشاشة مكتوب عليها «v0.3 anim» عشان تعرف إنك على النسخة الجديدة.
-            - المهام والشخصيات في المدينة وشاشة اختيار الشخصية لسه مش في النسخة دي.
-            - ملف التحميل اسمه NabdCity-v0.3.exe عشان مفيش كاش من النسخ القديمة
+            - أربع مهام: توصيل بوقت، توصيل هش (الشحنة بتتكسر بالسرعة والخبط)، متسلسل (٣ محطات)، ومشوار طويل بأجرة بتزيد بالمسافة.
+            - لوحة عروض على الرصيف جنب نقطة البداية: دوس ١ ٢ ٣ ٤ تختار العرض.
+            - عدادات على الشاشة: الفلوس، عدد الطلبات، شريط الوقت، شريط سلامة الشحنة، وعدّاد المحطة.
+            - ١٢ شكل مختلف للناس في الشارع، والعربيات بتقف وسواق بينزل ويمشي، وتقدر تكلم أي حد تدوس E.
+            - شاشة بداية فيها ٤ شخصيات (سيف / أحمد / مريم / كريم) بلون هدوم مختلف.
+            - طلوع ونزول العربية بأنيميشن، وكاميرا العربية بتشوف ضهر العربية صح.
+            - ملف التحميل اسمه NabdCity-v0.4.exe عشان مفيش كاش من النسخ القديمة
             - Windows x86_64, Godot 4.8, Forward+ (Vulkan)
             - الـ exe مش موقّع: ويندوز هيظهر تحذير SmartScreen، دوس More info ثم Run anyway
-            - التحكم: WASD حركة، Shift جري، Space نطة/هاند بريك، E اركب أو انزل، R عدّل العربية، H كلاكس، Esc الماوس
-          files: build/NabdCity-v0.3.exe
+            - التحكم: WASD حركة، Shift جري، Space نطة/هاند بريك، E اركب أو انزل أو اتكلم، R عدّل العربية، H كلاكس، ١-٤ اختيار العرض، Esc الماوس
+          files: build/NabdCity-v0.4.exe
           make_latest: true
