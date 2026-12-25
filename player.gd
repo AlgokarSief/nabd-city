@@ -14,7 +14,7 @@ var in_car := false
 var active := true
 
 var _model: Node3D
-var _char: GameCharacter
+var _char: MeshCharacter
 var _sprinting := false
 var _torso: Node3D
 var _legs: Array[Node3D] = []
@@ -57,7 +57,7 @@ func _box(size: Vector3, pos: Vector3, mat: Material, parent: Node3D) -> MeshIns
 	return mi
 
 func _build_model() -> void:
-	_char = GameCharacter.new()
+	_char = MeshCharacter.new()
 	_char.name = "Model"
 	add_child(_char)
 	_model = _char
