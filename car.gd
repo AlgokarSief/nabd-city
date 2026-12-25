@@ -161,7 +161,10 @@ func set_driver(v: bool) -> void:
 
 func _physics_process(delta: float) -> void:
 	speed_kph = linear_velocity.length() * 3.6
-	var forward_speed := linear_velocity.dot(global_transform.basis.z)
+	# the body's nose is -Z (headlights sit at z=-2.13), so forward speed is
+	# the component along -Z; positive engine_force pushes along +Z on this build
+	var fs := 1.0 if OS.get_environment("OLD_CAM") != "" else -1.0
+	var forward_speed := fs * linear_velocity.dot(global_transform.basis.z)
 	var throttle := 0.0
 
 	if driver_in:
@@ -174,7 +177,7 @@ func _physics_process(delta: float) -> void:
 
 		if throttle > 0.05:
 			var falloff := clampf(1.0 - absf(forward_speed) / 46.0, 0.12, 1.0)
-			engine_force = MAX_ENGINE_FORCE * throttle * falloff
+			engine_force = fs * MAX_ENGINE_FORCE * throttle * falloff
 			brake = 0.0
 		elif throttle < -0.05:
 			if forward_speed > 1.0:
@@ -182,7 +185,7 @@ func _physics_process(delta: float) -> void:
 				brake = MAX_BRAKE * absf(throttle)
 			else:
 				# reverse: throttle is negative, so this pushes backwards
-				engine_force = MAX_ENGINE_FORCE * 0.42 * throttle
+				engine_force = fs * MAX_ENGINE_FORCE * 0.42 * throttle
 				brake = 0.0
 		else:
 			engine_force = 0.0
