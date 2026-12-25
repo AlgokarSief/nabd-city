@@ -342,16 +342,22 @@ func build() -> void:
 	torso.position = Vector3(0, 0.10, 0)
 	hips.add_child(torso)
 	_loft([
-		Vector3(-0.15, 0.238, 0.152),   # loose hem, below the hips
-		Vector3(-0.05, 0.245, 0.156),
-		Vector3(0.10, 0.240, 0.150),
-		Vector3(0.24, 0.240, 0.150),    # waist, still loose
-		Vector3(0.36, 0.268, 0.160),    # chest
-		Vector3(0.45, 0.285, 0.155),    # upper chest, broad shoulders
-		Vector3(0.505, 0.240, 0.140),   # shoulder slope
+		Vector3(-0.19, 0.262, 0.176),   # flared hem lip, hangs loose
+		Vector3(-0.155, 0.250, 0.168),  # hem fold
+		Vector3(-0.05, 0.248, 0.162),
+		Vector3(0.10, 0.242, 0.156),
+		Vector3(0.24, 0.242, 0.156),    # waist, still loose
+		Vector3(0.36, 0.272, 0.172),    # chest, deeper so the side profile has volume
+		Vector3(0.45, 0.288, 0.166),    # upper chest, broad shoulders
+		Vector3(0.505, 0.240, 0.142),   # shoulder slope
 		Vector3(0.545, 0.150, 0.110),
 		Vector3(0.575, 0.086, 0.086),   # collar
 	], 12, shirt, torso)
+	# hem band, a touch darker, so the bottom edge reads as folded cloth
+	_loft([
+		Vector3(-0.198, 0.258, 0.174),
+		Vector3(-0.150, 0.249, 0.167),
+	], 12, shirt_shade, torso, false, false)
 
 	# chest print, proud of the fabric
 	var print_mi := MeshInstance3D.new()
@@ -395,8 +401,8 @@ func build() -> void:
 			Vector3(0.045, 0.092, 0.095),
 			Vector3(-0.005, 0.100, 0.100),
 			Vector3(-0.055, 0.096, 0.096),
-		], 12, shirt_shade, ua)
-		_loft([Vector3(0.03, 0.108, 0.108), Vector3(-0.08, 0.125, 0.120), Vector3(-0.21, 0.118, 0.114)], 10, shirt_shade, ua)
+		], 12, shirt_shade, ua, false, false)
+		_loft([Vector3(0.03, 0.108, 0.108), Vector3(-0.08, 0.125, 0.120), Vector3(-0.21, 0.118, 0.114)], 10, shirt_shade, ua, false, false)
 		_loft([
 			Vector3(0.02, 0.080, 0.080),
 			Vector3(-0.09, 0.088, 0.086),
@@ -414,7 +420,10 @@ func build() -> void:
 			Vector3(-0.20, 0.062, 0.060),
 			Vector3(-0.27, 0.050, 0.048),
 		], 10, skin, fa)
-		_box(Vector3(0.082, 0.115, 0.068), Vector3(0, -0.315, 0.005), skin, fa)
+		# hand: palm, mitten finger mass and a thumb, so it reads as a hand at distance
+		_box(Vector3(0.080, 0.098, 0.064), Vector3(0, -0.303, 0.004), skin, fa)
+		_box(Vector3(0.076, 0.060, 0.058), Vector3(0.002 * s2, -0.372, 0.006), skin, fa)
+		_box(Vector3(0.030, 0.062, 0.032), Vector3(-0.048 * s2, -0.318, -0.020), skin, fa)
 		forearms.append(fa)
 
 	# ---- legs: baggy trousers that break over the shoe
@@ -437,8 +446,14 @@ func build() -> void:
 			Vector3(0.0, 0.128, 0.132),
 			Vector3(-0.14, 0.138, 0.142),
 			Vector3(-0.30, 0.132, 0.136),
-			Vector3(-0.395, 0.145, 0.150),   # hem flares over the shoe
+			Vector3(-0.355, 0.138, 0.142),   # trouser break above the shoe
 		], 10, trousers, sh)
+		# cuff that folds and hangs over the sneaker
+		_loft([
+			Vector3(-0.352, 0.140, 0.144),
+			Vector3(-0.408, 0.154, 0.158),
+			Vector3(-0.432, 0.158, 0.162),
+		], 10, trousers, sh, false, false)
 		shins.append(sh)
 
 		var ft := Node3D.new()
