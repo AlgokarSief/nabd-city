@@ -40,6 +40,9 @@ func _ready() -> void:
 var _def_pose := {}
 var _armature: Node3D = null
 var _base_y := 0.0
+## frame the rig was authored in, captured before any player yaw is applied:
+## world axes mean the same thing whatever way the character is facing
+var _ref_basis := Basis.IDENTITY
 
 func _build() -> void:
 	if sk != null:
@@ -69,6 +72,7 @@ func _build() -> void:
 		var s := TARGET_HEIGHT / h
 		inst.scale = Vector3(s, s, s)
 		print("mesh height ", h, " scale ", s)
+	_ref_basis = sk.global_transform.basis.orthonormalized()
 	_swap_head(inst)
 	_dress(inst)
 	_baggify(inst)
@@ -333,7 +337,7 @@ func _rot(bone: String, world_axis: Vector3, angle: float) -> void:
 	if not _idx.has(bone):
 		return
 	var i: int = _idx[bone]
-	var skb: Basis = sk.global_transform.basis.orthonormalized()
+	var skb: Basis = sk.global_transform.basis.orthonormalized() if OS.get_environment("OLD_ANIM") != "" else _ref_basis
 	var ax: Vector3 = (skb.inverse() * world_axis).normalized()
 	var gb: Basis = sk.get_bone_global_pose(i).basis.orthonormalized()
 	var ax_local: Vector3 = (gb.inverse() * ax).normalized()
@@ -356,7 +360,7 @@ func _relax_fingers() -> void:
 		ax = Vector3(0, 1, 0)
 	elif mode.ends_with("z"):
 		ax = Vector3(0, 0, 1)
-	var sgn := -1.0 if mode.begins_with("local") else 2.2
+	var sgn := -1.0 if mode.begins_with("local") else 1.0
 	var a2 := float(OS.get_environment("FC2")) if OS.get_environment("FC2") != "" else 1.80
 	var a3 := float(OS.get_environment("FC3")) if OS.get_environment("FC3") != "" else 1.90
 	var a4 := float(OS.get_environment("FC4")) if OS.get_environment("FC4") != "" else 1.30
