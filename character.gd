@@ -393,16 +393,21 @@ func build() -> void:
 	# ---- arms: sloped sleeve, real upper-arm mass, thicker forearm, bigger hand
 	for s2 in [-1.0, 1.0]:
 		var ua := Node3D.new()
-		ua.position = Vector3(0.252 * s2, 0.452, 0)
+		ua.position = Vector3(0.236 * s2, 0.442, 0)
 		torso.add_child(ua)
 		# deltoid cap: fills the joint so the arm does not look stuck on
 		_loft([
-			Vector3(0.075, 0.055, 0.058),
-			Vector3(0.045, 0.092, 0.095),
-			Vector3(-0.005, 0.100, 0.100),
-			Vector3(-0.055, 0.096, 0.096),
+			Vector3(0.020, 0.060, 0.062),   # starts below the shoulder slope
+			Vector3(-0.020, 0.084, 0.086),
+			Vector3(-0.070, 0.092, 0.092),
+			Vector3(-0.115, 0.088, 0.086),
 		], 12, shirt_shade, ua, false, false)
-		_loft([Vector3(0.03, 0.108, 0.108), Vector3(-0.08, 0.125, 0.120), Vector3(-0.21, 0.118, 0.114)], 10, shirt_shade, ua, false, false)
+		_loft([
+			Vector3(-0.015, 0.092, 0.090),
+			Vector3(-0.07, 0.110, 0.106),
+			Vector3(-0.175, 0.098, 0.094),
+			Vector3(-0.225, 0.080, 0.078),   # opening closes onto the arm, no gap
+		], 10, shirt_shade, ua, false, false)
 		_loft([
 			Vector3(0.02, 0.080, 0.080),
 			Vector3(-0.09, 0.088, 0.086),
